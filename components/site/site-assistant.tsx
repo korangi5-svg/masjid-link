@@ -18,6 +18,7 @@ type Exchange = { question: string; topic?: (typeof topics)[number] }
 
 export function SiteAssistant() {
   const [open, setOpen] = useState(false)
+  const [ended, setEnded] = useState(false)
   const [question, setQuestion] = useState('')
   const [history, setHistory] = useState<Exchange[]>([])
   const launcher = useRef<HTMLButtonElement>(null)
@@ -31,11 +32,22 @@ export function SiteAssistant() {
   useEffect(() => {
     const log = transcript.current
     if (log) log.scrollTop = log.scrollHeight
-  }, [history, open])
+  }, [history, open, ended])
 
   function close() {
     setOpen(false)
     launcher.current?.focus()
+  }
+
+  function endChat() {
+    setQuestion('')
+    setEnded(true)
+  }
+
+  function startChat() {
+    setHistory([])
+    setEnded(false)
+    requestAnimationFrame(() => input.current?.focus())
   }
 
   function ask(value: string, topic = availableTopics.find(({ keywords }) => keywords.test(value))) {
@@ -46,6 +58,10 @@ export function SiteAssistant() {
     event.preventDefault()
     const value = question.trim()
     if (!value) return
+    if (/^(?:bye|goodbye|allah\s+hafiz|khuda\s+hafiz)[.! ]*$/i.test(value)) {
+      endChat()
+      return
+    }
     ask(value)
     setQuestion('')
   }
@@ -78,7 +94,7 @@ export function SiteAssistant() {
           <div ref={transcript} role="log" aria-label="Conversation" className="min-h-0 space-y-4 overflow-y-auto overscroll-contain bg-slate-50 p-4 text-base leading-relaxed">
             <p className="rounded-2xl rounded-tl-sm border border-border bg-white px-3.5 py-3">Assalam o Allaikum! I’m Arif, your Connect to Masjid assistant. How can I help you today?</p>
             <div className="flex flex-wrap gap-2">
-              {availableTopics.map((topic) => (
+              {!ended && availableTopics.map((topic) => (
                 <button key={topic.href} type="button" onClick={() => ask(topic.label, topic)} className={`min-h-10 rounded-full border border-teal-dark/25 bg-white px-3 py-1.5 text-sm font-medium text-teal-dark transition-colors hover:bg-teal/10 ${focusRing}`}>
                   {topic.label}
                 </button>
@@ -95,20 +111,34 @@ export function SiteAssistant() {
                 </div>
               </div>
             ))}
+            {ended && (
+              <p className="rounded-2xl rounded-tl-sm border border-border bg-white px-3.5 py-3">Thank you for visiting Connect to Masjid. Allah hafiz!</p>
+            )}
           </div>
-          <form onSubmit={submit} className="flex shrink-0 gap-2 border-t border-border p-3">
-            <label htmlFor="site-assistant-question" className="sr-only">Your question</label>
-            <input
-              ref={input}
-              id="site-assistant-question"
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              placeholder="Type your question"
-              maxLength={250}
-              className={`min-w-0 flex-1 rounded-lg border border-border px-3 py-2 text-base ${focusRing}`}
-            />
-            <button type="submit" disabled={!question.trim()} className={`rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white transition-colors enabled:hover:bg-brand-blue disabled:opacity-50 ${focusRing}`}>Send</button>
-          </form>
+          {ended ? (
+            <div className="flex shrink-0 justify-end border-t border-border p-3">
+              <button type="button" onClick={startChat} className={`rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white ${focusRing}`}>Start a new chat</button>
+            </div>
+          ) : (
+          <div className="shrink-0 border-t border-border">
+            <form onSubmit={submit} className="flex gap-2 px-3 pt-3">
+              <label htmlFor="site-assistant-question" className="sr-only">Your question</label>
+              <input
+                ref={input}
+                id="site-assistant-question"
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                placeholder="Type your question"
+                maxLength={250}
+                className={`min-w-0 flex-1 rounded-lg border border-border px-3 py-2 text-base ${focusRing}`}
+              />
+              <button type="submit" disabled={!question.trim()} className={`rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white transition-colors enabled:hover:bg-brand-blue disabled:opacity-50 ${focusRing}`}>Send</button>
+            </form>
+            <div className="flex justify-end px-3 py-2">
+              <button type="button" onClick={endChat} className={`rounded px-2 py-1 text-sm font-medium text-teal-dark hover:underline ${focusRing}`}>End chat</button>
+            </div>
+          </div>
+          )}
         </section>
       )}
       <button
