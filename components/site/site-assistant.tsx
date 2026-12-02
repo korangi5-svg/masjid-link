@@ -214,7 +214,7 @@ export function SiteAssistant() {
         <section
           id="site-assistant"
           aria-labelledby="site-assistant-title"
-          className="pointer-events-auto flex h-[min(42rem,calc(100dvh-7rem-env(safe-area-inset-bottom)))] w-full max-w-[40rem] flex-col overflow-hidden rounded-2xl border border-navy/15 bg-white text-navy shadow-2xl sm:w-[min(40rem,calc(100vw-3rem))]"
+          className="pointer-events-auto flex h-[min(42rem,calc(100dvh-9rem-env(safe-area-inset-bottom)))] w-full max-w-[40rem] flex-col overflow-hidden rounded-2xl border border-navy/15 bg-white text-navy shadow-2xl sm:w-[min(40rem,calc(100vw-3rem))]"
         >
           <header className="flex shrink-0 items-center gap-3 bg-navy px-4 py-4 text-white">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15">
@@ -295,9 +295,9 @@ export function SiteAssistant() {
         aria-expanded={open}
         aria-controls={open ? 'site-assistant' : undefined}
         onClick={() => open ? close() : setOpen(true)}
-        className={`pointer-events-auto inline-flex min-h-12 items-center gap-2 rounded-full bg-navy px-4 py-3 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-brand-blue ${focusRing}`}
+        className={`pointer-events-auto inline-flex min-h-16 items-center gap-3 rounded-full bg-navy px-6 py-4 text-lg font-bold text-white shadow-xl sm:min-h-[4.5rem] sm:px-8 sm:text-xl transition-colors hover:bg-brand-blue ${focusRing}`}
       >
-        <MessageCircle aria-hidden="true" className="size-5" />
+        <MessageCircle aria-hidden="true" className="size-6 shrink-0 sm:size-7" />
         {open ? 'Hide chat' : 'Chat with Arif'}
       </button>
     </div>
