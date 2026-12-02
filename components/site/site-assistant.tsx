@@ -6,17 +6,17 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { focusRing, navLinks } from '@/lib/site'
 
 const topics = [
-  { label: 'Find a masjid', answer: 'Search by city or masjid name. You can also use your location from the finder.', href: '/masjids', link: 'Open masjid finder', keywords: /\b(masjids?|mosques?|nearby|directions|map|parking|prayer|jummah|salah)\b/i },
-  { label: 'Community events', answer: 'Browse community events and open a listing for its date, location, and details.', href: '/events', link: 'Browse events', keywords: /\b(events?|programs?|classes|workshops?|lectures?)\b/i },
-  { label: 'Islamic resources', answer: 'Explore the Islamic resources available on the site.', href: '/resources', link: 'Explore resources', keywords: /\b(resources?|quran|radio|learn|islamic)\b/i },
-  { label: 'Contact the team', answer: 'Use the contact page to reach the Connect to Masjid team.', href: '/contact', link: 'Open contact page', keywords: /\b(contact|support|feedback|email|team|report)\b/i },
+  { label: 'Find a masjid', answer: 'Search by city or masjid name. You can also use your location from the finder.', href: '/masjids', link: 'Open masjid finder' },
+  { label: 'Community events', answer: 'Browse community events and open a listing for its date, location, and details.', href: '/events', link: 'Browse events' },
+  { label: 'Islamic resources', answer: 'Explore the Islamic resources available on the site.', href: '/resources', link: 'Explore resources' },
+  { label: 'Contact the team', answer: 'Use the contact page to reach the Connect to Masjid team.', href: '/contact', link: 'Open contact page' },
 ]
 
 const availableTopics = topics.filter((topic) => navLinks.some(({ href }) => href === topic.href))
 
 const greeting = 'Assalam o Allaikum! I’m Arif, your Connect to Masjid assistant. How can I help you today?'
 const farewell = 'Thank you for visiting Connect to Masjid. Allah hafiz!'
-const fallback = 'I can help you navigate the website. For this question, please contact the Connect to Masjid team.'
+const fallback = 'I couldn’t get an answer right now. Please try again.'
 
 interface Dictation {
   lang: string
@@ -33,7 +33,8 @@ type SpeechWindow = Window & {
   webkitSpeechRecognition?: new () => Dictation
 }
 
-type Exchange = { question: string; topic?: (typeof topics)[number] }
+type Reply = { message: string; details?: string[]; links?: { href: string; label: string }[]; context?: unknown }
+type Exchange = { question: string; reply?: Reply }
 
 export function SiteAssistant() {
   const [open, setOpen] = useState(false)
@@ -45,6 +46,9 @@ export function SiteAssistant() {
   const [voiceStatus, setVoiceStatus] = useState('')
   const recognition = useRef<Dictation | null>(null)
   const utterance = useRef<SpeechSynthesisUtterance | null>(null)
+  const request = useRef<AbortController | null>(null)
+  const context = useRef<unknown>(null)
+  const pending = history.some((exchange) => !exchange.reply)
   const launcher = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const transcript = useRef<HTMLDivElement>(null)
@@ -59,6 +63,7 @@ export function SiteAssistant() {
   }, [history, open, ended])
 
   useEffect(() => () => {
+    request.current?.abort()
     const active = recognition.current
     recognition.current = null
     active?.abort()
@@ -101,7 +106,7 @@ export function SiteAssistant() {
     active.onresult = ({ results }) => {
       const text = results[0]?.[0]?.transcript.trim()
       if (recognition.current === active && text) {
-        setQuestion(text.slice(0, 250))
+        setQuestion(text.slice(0, 500))
         setVoiceStatus('Question ready to review and send.')
       }
     }
@@ -140,7 +145,8 @@ export function SiteAssistant() {
 
     stopDictation()
     const latest = history[history.length - 1]
-    const message = ended ? farewell : latest ? latest.topic?.answer ?? fallback : greeting
+    const message = ended ? farewell : latest ? latest.reply ? [latest.reply.message, ...(latest.reply.details ?? [])].join('. ') : '' : greeting
+    if (!message) return
     const speech = new SpeechSynthesisUtterance(message)
     speech.lang = 'en-CA'
     speech.onend = () => {
@@ -179,22 +185,57 @@ export function SiteAssistant() {
   function startChat() {
     stopReading()
     setVoiceStatus('')
+    request.current?.abort()
+    request.current = null
+    context.current = null
     setHistory([])
     setEnded(false)
     requestAnimationFrame(() => input.current?.focus())
   }
 
-  function ask(value: string, topic = availableTopics.find(({ keywords }) => keywords.test(value))) {
+  async function ask(value: string, topic?: (typeof topics)[number]) {
+    if (request.current) return
     stopDictation()
     stopReading()
     setVoiceStatus('')
-    setHistory((current) => [...current, { question: value, topic }])
+    if (topic) {
+      setHistory((current) => [...current, {
+        question: value,
+        reply: { message: topic.answer, links: [{ href: topic.href, label: topic.link }] },
+      }])
+      return
+    }
+
+    const controller = new AbortController()
+    request.current = controller
+    setHistory((current) => [...current, { question: value }])
+    let reply: Reply = { message: fallback }
+    try {
+      const response = await fetch('/api/assistant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'question', text: value, previous: context.current }),
+        signal: controller.signal,
+      })
+      const result: Reply = await response.json()
+      if (typeof result.message === 'string' && result.message.trim()) {
+        reply = result
+        if (response.ok && result.context) context.current = result.context
+      }
+    } catch {
+      // Display the fallback and let the visitor submit again.
+    } finally {
+      if (request.current === controller) {
+        request.current = null
+        setHistory((current) => current.map((exchange) => exchange.reply ? exchange : { ...exchange, reply }))
+      }
+    }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const value = question.trim()
-    if (!value) return
+    if (!value || pending) return
     if (/^(?:bye|goodbye|allah\s+hafiz|khuda\s+hafiz)[.! ]*$/i.test(value)) {
       endChat()
       return
@@ -235,19 +276,26 @@ export function SiteAssistant() {
             <p className="rounded-2xl rounded-tl-sm border border-border bg-white px-3.5 py-3">{greeting}</p>
             <div className="flex flex-wrap gap-2">
               {!ended && availableTopics.map((topic) => (
-                <button key={topic.href} type="button" onClick={() => ask(topic.label, topic)} className={`min-h-10 rounded-full border border-teal-dark/25 bg-white px-3 py-1.5 text-sm font-medium text-teal-dark transition-colors hover:bg-teal/10 ${focusRing}`}>
+                <button key={topic.href} type="button" disabled={pending} onClick={() => void ask(topic.label, topic)} className={`min-h-10 rounded-full border border-teal-dark/25 bg-white px-3 py-1.5 text-sm font-medium text-teal-dark transition-colors hover:bg-teal/10 ${focusRing}`}>
                   {topic.label}
                 </button>
               ))}
             </div>
-            {history.map(({ question: message, topic }, index) => (
+            {history.map(({ question: message, reply }, index) => (
               <div key={index} className="space-y-2">
                 <p className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-sm bg-navy px-3.5 py-2 wrap-break-word text-white">{message}</p>
                 <div className="mr-6 rounded-2xl rounded-tl-sm border border-border bg-white px-3.5 py-3">
-                  <p>{topic?.answer ?? fallback}</p>
-                  <Link href={topic?.href ?? '/contact'} onClick={close} className={`mt-2 inline-block rounded text-sm font-semibold text-teal-dark underline underline-offset-4 ${focusRing}`}>
-                    {topic?.link ?? 'Open contact page'}
-                  </Link>
+                  <p className="whitespace-pre-line wrap-break-word">{reply?.message ?? 'Arif is preparing an answer…'}</p>
+                  {!!reply?.details?.length && (
+                    <ul className="mt-2 list-disc pl-5">
+                      {reply.details.map((detail, index) => <li key={index}>{detail}</li>)}
+                    </ul>
+                  )}
+                  {reply?.links?.filter(({ href }) => /^\/(?![\\/])|^https?:\/\//i.test(href)).map(({ href, label }, index) => (
+                    <Link key={index} href={href} onClick={close} className={`mt-2 block rounded text-sm font-semibold text-teal-dark underline underline-offset-4 ${focusRing}`}>
+                      {label}
+                    </Link>
+                  ))}
                 </div>
               </div>
             ))}
@@ -274,13 +322,13 @@ export function SiteAssistant() {
                   value={question}
                   onChange={(event) => setQuestion(event.target.value)}
                   placeholder="Type your question"
-                  maxLength={250}
+                  maxLength={500}
                   className={`min-w-0 flex-1 rounded-lg border border-border px-3 py-2 text-base ${focusRing}`}
                 />
                 <button type="button" onClick={dictate} aria-label={listening ? 'Stop voice input' : 'Speak your question'} title={listening ? 'Stop voice input' : 'Speak your question'} className={`grid min-h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-teal-dark hover:bg-teal/10 ${focusRing}`}>
                   {listening ? <Square aria-hidden="true" className="size-4" /> : <Mic aria-hidden="true" className="size-5" />}
                 </button>
-                <button type="submit" disabled={!question.trim()} className={`rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white transition-colors enabled:hover:bg-brand-blue disabled:opacity-50 ${focusRing}`}>Send</button>
+                <button type="submit" disabled={pending || !question.trim()} className={`rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white transition-colors enabled:hover:bg-brand-blue disabled:opacity-50 ${focusRing}`}>Send</button>
               </form>
               <div className="flex justify-end px-3 py-2">
                 <button type="button" onClick={endChat} className={`rounded px-2 py-1 text-sm font-medium text-teal-dark hover:underline ${focusRing}`}>End chat</button>
