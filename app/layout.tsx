@@ -4,6 +4,7 @@ import { Inter, Lora } from 'next/font/google'
 import { AuthProvider } from '@/components/auth/auth-provider'
 import { Header } from '@/components/site/header'
 import { Footer } from '@/components/site/footer'
+import { SiteAssistant } from '@/components/site/site-assistant'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
@@ -54,6 +55,7 @@ export default function RootLayout({
             {children}
           </main>
           <Footer />
+          <SiteAssistant />
         </AuthProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
