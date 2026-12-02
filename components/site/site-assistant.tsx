@@ -1,6 +1,6 @@
 'use client'
 
-import { MessageCircle, X } from 'lucide-react'
+import { MessageCircle, Mic, Square, Volume2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { focusRing, navLinks } from '@/lib/site'
@@ -14,6 +14,25 @@ const topics = [
 
 const availableTopics = topics.filter((topic) => navLinks.some(({ href }) => href === topic.href))
 
+const greeting = 'Assalam o Allaikum! I’m Arif, your Connect to Masjid assistant. How can I help you today?'
+const farewell = 'Thank you for visiting Connect to Masjid. Allah hafiz!'
+const fallback = 'I can help you navigate the website. For this question, please contact the Connect to Masjid team.'
+
+interface Dictation {
+  lang: string
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  onerror: ((event: { error: string }) => void) | null
+  onend: (() => void) | null
+  start(): void
+  stop(): void
+  abort(): void
+}
+
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => Dictation
+  webkitSpeechRecognition?: new () => Dictation
+}
+
 type Exchange = { question: string; topic?: (typeof topics)[number] }
 
 export function SiteAssistant() {
@@ -21,6 +40,11 @@ export function SiteAssistant() {
   const [ended, setEnded] = useState(false)
   const [question, setQuestion] = useState('')
   const [history, setHistory] = useState<Exchange[]>([])
+  const [listening, setListening] = useState(false)
+  const [reading, setReading] = useState(false)
+  const [voiceStatus, setVoiceStatus] = useState('')
+  const recognition = useRef<Dictation | null>(null)
+  const utterance = useRef<SpeechSynthesisUtterance | null>(null)
   const launcher = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const transcript = useRef<HTMLDivElement>(null)
@@ -34,23 +58,136 @@ export function SiteAssistant() {
     if (log) log.scrollTop = log.scrollHeight
   }, [history, open, ended])
 
+  useEffect(() => () => {
+    const active = recognition.current
+    recognition.current = null
+    active?.abort()
+    if (utterance.current) {
+      utterance.current = null
+      window.speechSynthesis.cancel()
+    }
+  }, [])
+
+  function stopDictation() {
+    const active = recognition.current
+    recognition.current = null
+    active?.abort()
+    setListening(false)
+  }
+
+  function stopReading() {
+    if (!utterance.current) return
+    utterance.current = null
+    window.speechSynthesis.cancel()
+    setReading(false)
+  }
+
+  function dictate() {
+    if (recognition.current) {
+      recognition.current.stop()
+      return
+    }
+
+    const browser = window as SpeechWindow
+    const Recognition = browser.SpeechRecognition ?? browser.webkitSpeechRecognition
+    if (!Recognition) {
+      setVoiceStatus('Voice input is unavailable in this browser. You can type your question below.')
+      return
+    }
+
+    stopReading()
+    const active = new Recognition()
+    active.lang = 'en-CA'
+    active.onresult = ({ results }) => {
+      const text = results[0]?.[0]?.transcript.trim()
+      if (recognition.current === active && text) {
+        setQuestion(text.slice(0, 250))
+        setVoiceStatus('Question ready to review and send.')
+      }
+    }
+    active.onerror = ({ error }) => {
+      if (recognition.current !== active) return
+      setVoiceStatus(error === 'not-allowed'
+        ? 'Allow microphone access in your browser to use voice input.'
+        : 'Voice input could not capture your question. Try again or type below.')
+    }
+    active.onend = () => {
+      if (recognition.current !== active) return
+      recognition.current = null
+      setListening(false)
+    }
+
+    recognition.current = active
+    try {
+      active.start()
+      setVoiceStatus('')
+      setListening(true)
+    } catch {
+      recognition.current = null
+      setVoiceStatus('Could not start the microphone. Try again or type your question.')
+    }
+  }
+
+  function readReply() {
+    if (utterance.current) {
+      stopReading()
+      return
+    }
+    if (!('speechSynthesis' in window)) {
+      setVoiceStatus('Read aloud is unavailable in this browser.')
+      return
+    }
+
+    stopDictation()
+    const latest = history[history.length - 1]
+    const message = ended ? farewell : latest ? latest.topic?.answer ?? fallback : greeting
+    const speech = new SpeechSynthesisUtterance(message)
+    speech.lang = 'en-CA'
+    speech.onend = () => {
+      if (utterance.current !== speech) return
+      utterance.current = null
+      setReading(false)
+    }
+    speech.onerror = () => {
+      if (utterance.current !== speech) return
+      utterance.current = null
+      setReading(false)
+      setVoiceStatus('Read aloud could not start. Check your browser’s audio settings.')
+    }
+    utterance.current = speech
+    setVoiceStatus('')
+    setReading(true)
+    window.speechSynthesis.speak(speech)
+  }
+
   function close() {
+    stopDictation()
+    stopReading()
+    setVoiceStatus('')
     setOpen(false)
     launcher.current?.focus()
   }
 
   function endChat() {
+    stopDictation()
+    stopReading()
+    setVoiceStatus('')
     setQuestion('')
     setEnded(true)
   }
 
   function startChat() {
+    stopReading()
+    setVoiceStatus('')
     setHistory([])
     setEnded(false)
     requestAnimationFrame(() => input.current?.focus())
   }
 
   function ask(value: string, topic = availableTopics.find(({ keywords }) => keywords.test(value))) {
+    stopDictation()
+    stopReading()
+    setVoiceStatus('')
     setHistory((current) => [...current, { question: value, topic }])
   }
 
@@ -87,12 +224,15 @@ export function SiteAssistant() {
               <h2 id="site-assistant-title" className="text-base leading-tight font-semibold">Arif</h2>
               <p className="mt-1 text-sm text-white/80">Automated Masjid Assistant</p>
             </div>
+            <button type="button" onClick={readReply} aria-label={reading ? 'Stop reading' : 'Read latest reply aloud'} title={reading ? 'Stop reading' : 'Read latest reply aloud'} className={`grid size-10 shrink-0 place-items-center rounded-lg hover:bg-white/15 ${focusRing}`}>
+              {reading ? <Square aria-hidden="true" className="size-4" /> : <Volume2 aria-hidden="true" className="size-5" />}
+            </button>
             <button type="button" onClick={close} aria-label="Close chat" className={`grid size-10 shrink-0 place-items-center rounded-lg hover:bg-white/15 ${focusRing}`}>
               <X aria-hidden="true" className="size-5" />
             </button>
           </header>
           <div ref={transcript} role="log" aria-label="Conversation" className="min-h-0 space-y-4 overflow-y-auto overscroll-contain bg-slate-50 p-4 text-base leading-relaxed">
-            <p className="rounded-2xl rounded-tl-sm border border-border bg-white px-3.5 py-3">Assalam o Allaikum! I’m Arif, your Connect to Masjid assistant. How can I help you today?</p>
+            <p className="rounded-2xl rounded-tl-sm border border-border bg-white px-3.5 py-3">{greeting}</p>
             <div className="flex flex-wrap gap-2">
               {!ended && availableTopics.map((topic) => (
                 <button key={topic.href} type="button" onClick={() => ask(topic.label, topic)} className={`min-h-10 rounded-full border border-teal-dark/25 bg-white px-3 py-1.5 text-sm font-medium text-teal-dark transition-colors hover:bg-teal/10 ${focusRing}`}>
@@ -104,7 +244,7 @@ export function SiteAssistant() {
               <div key={index} className="space-y-2">
                 <p className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-sm bg-navy px-3.5 py-2 wrap-break-word text-white">{message}</p>
                 <div className="mr-6 rounded-2xl rounded-tl-sm border border-border bg-white px-3.5 py-3">
-                  <p>{topic?.answer ?? 'I can help you navigate the website. For this question, please contact the Connect to Masjid team.'}</p>
+                  <p>{topic?.answer ?? fallback}</p>
                   <Link href={topic?.href ?? '/contact'} onClick={close} className={`mt-2 inline-block rounded text-sm font-semibold text-teal-dark underline underline-offset-4 ${focusRing}`}>
                     {topic?.link ?? 'Open contact page'}
                   </Link>
@@ -112,32 +252,40 @@ export function SiteAssistant() {
               </div>
             ))}
             {ended && (
-              <p className="rounded-2xl rounded-tl-sm border border-border bg-white px-3.5 py-3">Thank you for visiting Connect to Masjid. Allah hafiz!</p>
+              <p className="rounded-2xl rounded-tl-sm border border-border bg-white px-3.5 py-3">{farewell}</p>
             )}
           </div>
+          {(listening || voiceStatus) && (
+            <p role="status" className="shrink-0 border-t border-border bg-slate-50 px-4 py-2 text-sm">
+              {listening ? 'Listening… Tap the microphone again to stop.' : voiceStatus}
+            </p>
+          )}
           {ended ? (
             <div className="flex shrink-0 justify-end border-t border-border p-3">
               <button type="button" onClick={startChat} className={`rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white ${focusRing}`}>Start a new chat</button>
             </div>
           ) : (
-          <div className="shrink-0 border-t border-border">
-            <form onSubmit={submit} className="flex gap-2 px-3 pt-3">
-              <label htmlFor="site-assistant-question" className="sr-only">Your question</label>
-              <input
-                ref={input}
-                id="site-assistant-question"
-                value={question}
-                onChange={(event) => setQuestion(event.target.value)}
-                placeholder="Type your question"
-                maxLength={250}
-                className={`min-w-0 flex-1 rounded-lg border border-border px-3 py-2 text-base ${focusRing}`}
-              />
-              <button type="submit" disabled={!question.trim()} className={`rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white transition-colors enabled:hover:bg-brand-blue disabled:opacity-50 ${focusRing}`}>Send</button>
-            </form>
-            <div className="flex justify-end px-3 py-2">
-              <button type="button" onClick={endChat} className={`rounded px-2 py-1 text-sm font-medium text-teal-dark hover:underline ${focusRing}`}>End chat</button>
+            <div className="shrink-0 border-t border-border">
+              <form onSubmit={submit} className="flex gap-2 px-3 pt-3">
+                <label htmlFor="site-assistant-question" className="sr-only">Your question</label>
+                <input
+                  ref={input}
+                  id="site-assistant-question"
+                  value={question}
+                  onChange={(event) => setQuestion(event.target.value)}
+                  placeholder="Type your question"
+                  maxLength={250}
+                  className={`min-w-0 flex-1 rounded-lg border border-border px-3 py-2 text-base ${focusRing}`}
+                />
+                <button type="button" onClick={dictate} aria-label={listening ? 'Stop voice input' : 'Speak your question'} title={listening ? 'Stop voice input' : 'Speak your question'} className={`grid min-h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-teal-dark hover:bg-teal/10 ${focusRing}`}>
+                  {listening ? <Square aria-hidden="true" className="size-4" /> : <Mic aria-hidden="true" className="size-5" />}
+                </button>
+                <button type="submit" disabled={!question.trim()} className={`rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white transition-colors enabled:hover:bg-brand-blue disabled:opacity-50 ${focusRing}`}>Send</button>
+              </form>
+              <div className="flex justify-end px-3 py-2">
+                <button type="button" onClick={endChat} className={`rounded px-2 py-1 text-sm font-medium text-teal-dark hover:underline ${focusRing}`}>End chat</button>
+              </div>
             </div>
-          </div>
           )}
         </section>
       )}
