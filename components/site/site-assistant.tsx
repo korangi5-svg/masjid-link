@@ -205,7 +205,7 @@ export function SiteAssistant() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-3 sm:inset-x-auto sm:right-6 sm:bottom-6"
+      className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[70] flex flex-col items-end gap-3 sm:inset-x-auto sm:right-6 sm:bottom-6"
       onKeyDown={(event) => {
         if (open && event.key === 'Escape') close()
       }}
@@ -214,7 +214,7 @@ export function SiteAssistant() {
         <section
           id="site-assistant"
           aria-labelledby="site-assistant-title"
-          className="pointer-events-auto flex h-[min(42rem,calc(100dvh-7rem-env(safe-area-inset-bottom)))] w-full max-w-[34rem] flex-col overflow-hidden rounded-2xl border border-navy/15 bg-white text-navy shadow-2xl sm:w-[34rem]"
+          className="pointer-events-auto flex h-[min(42rem,calc(100dvh-7rem-env(safe-area-inset-bottom)))] w-full max-w-[40rem] flex-col overflow-hidden rounded-2xl border border-navy/15 bg-white text-navy shadow-2xl sm:w-[min(40rem,calc(100vw-3rem))]"
         >
           <header className="flex shrink-0 items-center gap-3 bg-navy px-4 py-4 text-white">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15">
