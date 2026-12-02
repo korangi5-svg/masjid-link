@@ -214,7 +214,7 @@ export function SiteAssistant() {
         <section
           id="site-assistant"
           aria-labelledby="site-assistant-title"
-          className="pointer-events-auto flex max-h-[calc(100dvh-7rem)] w-full max-w-96 flex-col overflow-hidden rounded-2xl border border-navy/15 bg-white text-navy shadow-2xl sm:w-96"
+          className="pointer-events-auto flex h-[min(42rem,calc(100dvh-7rem-env(safe-area-inset-bottom)))] w-full max-w-[34rem] flex-col overflow-hidden rounded-2xl border border-navy/15 bg-white text-navy shadow-2xl sm:w-[34rem]"
         >
           <header className="flex shrink-0 items-center gap-3 bg-navy px-4 py-4 text-white">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15">
@@ -231,7 +231,7 @@ export function SiteAssistant() {
               <X aria-hidden="true" className="size-5" />
             </button>
           </header>
-          <div ref={transcript} role="log" aria-label="Conversation" className="min-h-0 space-y-4 overflow-y-auto overscroll-contain bg-slate-50 p-4 text-base leading-relaxed">
+          <div ref={transcript} role="log" aria-label="Conversation" className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-slate-50 p-4 text-base leading-relaxed">
             <p className="rounded-2xl rounded-tl-sm border border-border bg-white px-3.5 py-3">{greeting}</p>
             <div className="flex flex-wrap gap-2">
               {!ended && availableTopics.map((topic) => (
