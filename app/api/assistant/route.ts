@@ -9,6 +9,9 @@ import { getQuestionCatalog } from '@/lib/services/question-catalog'
 import { geocodeLocation } from '@/lib/services/geocoding'
 import { searchMasjidsNearby } from '@/lib/services/masjids'
 import { getPrayerTimes } from '@/lib/services/prayer-times'
+import { getEvents } from '@/lib/services/events'
+import { getOfficialMasjidDetails } from '@/lib/services/masjid-operations'
+import { dateInZone } from '@/lib/services/masjid-operations-input'
 import { navLinks } from '@/lib/site'
 
 type Link = { label: string; href: string }
@@ -52,6 +55,55 @@ async function answerQuestion(question: string, generate?: () => Promise<string>
       ])
     }
     return localResults(prayerTime.place, prayerTime.name)
+  }
+
+  const prayerSchedule = /\b(jumu[’']?ah|jummah|friday prayer|iqamah|iqama)\b/i.exec(question)
+  if (prayerSchedule && /\b(time|schedule|when|at|near|in)\b/i.test(question)) {
+    const location = locationInQuestion.exec(question.replace(/[?!]+$/, ''))?.[1]
+      ?? /\s+at\s+(.+)$/i.exec(question.replace(/[?!]+$/, ''))?.[1]
+    if (!location || location.length > 100) return reply('Which masjid or city should I check?', [{ label: 'Find a masjid', href: '/masjids' }])
+    const point = await geocodeLocation(location)
+    if (!point) return reply('I couldn’t find that location. What city or postal code is it in?', [{ label: 'Find a masjid', href: '/masjids' }])
+    const { masjids } = await searchMasjidsNearby({ lat: point.lat, lng: point.lng })
+    const isIqamah = /iqama/i.test(prayerSchedule[0])
+    const schedules = await Promise.all(masjids.slice(0, 5).map(async masjid => {
+      const official = await getOfficialMasjidDetails(masjid.id)
+      const time = isIqamah ? official?.iqamah : official?.jummah
+      return time && official ? { name: masjid.name, time, url: official.source_url, checked: official.verified_at.slice(0, 10) } : null
+    }))
+    const verified = schedules.filter(item => item !== null)
+    if (!verified.length) return reply('I couldn’t find an official schedule near ' + point.label + '. Open a masjid listing for its contact details.', [{ label: 'Nearby masjids', href: '/masjids?q=' + encodeURIComponent(location) }])
+    return reply('Here are the official ' + (isIqamah ? 'iqamah' : 'Jumu’ah') + ' times I found near ' + point.label + '.',
+      verified.map(item => ({ label: item.name + ' official source', href: item.url })),
+      verified.map(item => item.name + ' · ' + item.time + ' · checked ' + item.checked))
+  }
+
+  if (/\b(events?|classes|programs|activities)\b/i.test(question) && /\b(upcoming|weekend|today|tomorrow|show|what|any|find|next|schedule)\b/i.test(question)) {
+    const location = locationInQuestion.exec(question.replace(/[?!]+$/, ''))?.[1]
+      .replace(/\s+(?:this weekend|today|tomorrow|this week)$/i, '')
+    const point = location ? await geocodeLocation(location) : null
+    const [events, nearby] = await Promise.all([
+      getEvents(),
+      point ? searchMasjidsNearby({ lat: point.lat, lng: point.lng }) : null,
+    ])
+    if (location && !point) return reply('I couldn’t find that area. Could you give me the city or postal code?', [{ label: 'Browse upcoming events', href: '/events' }])
+    const nearbyIds = nearby ? new Set(nearby.masjids.map(masjid => masjid.id)) : null
+    const now = new Date()
+    const today = dateInZone(now, 'America/Toronto')
+    const day = new Date(today + 'T00:00:00Z')
+    const offset = (days: number) => new Date(+day + days * 86400000).toISOString().slice(0, 10)
+    const saturday = (6 - day.getUTCDay() + 7) % 7
+    const start = /\btomorrow\b/i.test(question) ? offset(1)
+      : /\bweekend\b/i.test(question) && day.getUTCDay() !== 0 ? offset(saturday) : today
+    const end = /\b(?:today|tomorrow)\b/i.test(question) ? start
+      : /\bweekend\b/i.test(question) ? (day.getUTCDay() === 0 ? today : offset(saturday + 1)) : '9999-12-31'
+    const category = /\b(youth|family|education|prayer)\b/i.exec(question)?.[1].toLowerCase()
+    const matching = events.filter(event => event.date >= start && event.date <= end &&
+      (!category || event.category.toLowerCase() === category) &&
+      (!nearbyIds || nearbyIds.has(event.masjidId))).slice(0, 5)
+    if (!matching.length) return reply('I couldn’t find any events listed for that search. You can check the calendar for other dates.', [{ label: 'Open the calendar', href: '/calendar' }])
+    return reply('Here’s what I found on Masjid Link.', matching.map(event => ({ label: event.title, href: '/events/' + encodeURIComponent(event.id) })),
+      matching.map(event => event.title + ' · ' + event.date + ' at ' + event.startTime + ' · ' + event.location))
   }
 
   const { items } = await getQuestionCatalog(getSupabaseAdmin())
@@ -130,13 +182,16 @@ export async function POST(request: Request) {
 
     const previous = readContext(input.previous)
     const priorLanguage = isLanguage(input.previousLanguage) ? input.previousLanguage : previous?.language
-    language = scriptLanguage(text) ?? priorLanguage ?? 'en'
+    const requestedLanguage: unknown = input.language
+    const selectedLanguage = isLanguage(requestedLanguage) ? requestedLanguage : undefined
+    language = selectedLanguage ?? scriptLanguage(text) ?? priorLanguage ?? 'en'
     const paidServices = process.env.ASSISTANT_PAID_SERVICES === 'true' && Boolean(process.env.OPENAI_API_KEY)
     if (!paidServices) {
       const curated = mode === 'question' ? findCuratedAnswer(text) : undefined
-      if (curated) return NextResponse.json({ ...curated, context: { text, query: text, mode, language: curated.language } }, { headers })
+      if (curated && (!selectedLanguage || selectedLanguage === curated.language)) return NextResponse.json({ ...curated, context: { text, query: text, mode, language: curated.language } }, { headers })
       const fallback = curatedFallback(text)
-      if (fallback) return NextResponse.json(fallback, { headers })
+      if (fallback && !selectedLanguage) return NextResponse.json(fallback, { headers })
+      if (selectedLanguage && selectedLanguage !== 'en') return NextResponse.json({ message: unavailable[selectedLanguage], language: selectedLanguage }, { headers })
       const result = mode === 'local' ? await localResults(text) : await answerQuestion(text)
       return NextResponse.json({ ...result, language: 'en', context: { text, query: text, mode, language: 'en' } }, { headers })
     }
@@ -147,10 +202,11 @@ export async function POST(request: Request) {
     }
     try {
       const detected = await interpret(text, mode, previous, priorLanguage)
-      language = detected.language
-      if (detected.unclear && !priorLanguage) return NextResponse.json({ message: clarifyLanguage[language], language }, { headers })
+      language = selectedLanguage ?? detected.language
+      if (detected.unclear && !priorLanguage && !selectedLanguage) return NextResponse.json({ message: clarifyLanguage[language], language }, { headers })
       if (detected.greeting && detected.greetingReply) {
-        return NextResponse.json({ message: detected.greetingReply, language }, { headers })
+        const greeting = language === detected.language ? detected.greetingReply : (await localize(language, text, detected.greetingReply, [], [])).message
+        return NextResponse.json({ message: greeting, language }, { headers })
       }
       query = detected.query
     } catch (error) {

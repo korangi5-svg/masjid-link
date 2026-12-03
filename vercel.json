@@ -1,9 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
+    { "path": "/api/cron/masjid-operations", "schedule": "0 12 * * *" },
     { "path": "/api/cron/refresh-masjids", "schedule": "0 7 * * *" },
     { "path": "/api/cron/scholar-digest", "schedule": "0 13 * * 5" },
     { "path": "/api/cron/daily-learning", "schedule": "0 13 * * *" }
   ]
 }
-

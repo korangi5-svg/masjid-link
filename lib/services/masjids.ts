@@ -50,16 +50,26 @@ export async function searchMasjidsNearby({
   const { mosques, boundaryId } = directory
   const curated = !boundaryId || boundaryId === TORONTO_BOUNDARY_ID ? torontoMasjids : []
 
+  const matches = [...curated.map((masjid) => withDistance(masjid, prayerTimes, origin)),
+    ...mosques.filter((mosque) => !curated.some((masjid) =>
+      haversineKm(mosque.lat, mosque.lng, masjid.latitude, masjid.longitude) < 0.15 &&
+      /agincourt muslim|namira|al[ -]?faisal|abu hurai|dar\s*us[ -]*salaam|islamic society of toronto/i.test(mosque.name)
+    )).map((mosque) => toMasjid(mosque, origin.lat, origin.lng, prayerTimes))]
+    .filter((masjid) => boundaryId || masjid.distanceKm <= radius)
+    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .slice(0, boundaryId ? undefined : 40)
+  const supabase = getSupabase()
+  const official = supabase && matches.length
+    ? (await supabase.from('masjid_official_updates').select('masjid_id,address,phone,website').in('masjid_id', matches.slice(0, 100).map(masjid => masjid.id))).data
+    : null
+  const updates = new Map(official?.map(row => [row.masjid_id, row]))
   return {
     origin: { lat: origin.lat, lng: origin.lng, label: origin.label ? shortLabel(origin.label) : undefined, area: Boolean(boundaryId) },
-    masjids: [...curated.map((masjid) => withDistance(masjid, prayerTimes, origin)),
-      ...mosques.filter((mosque) => !curated.some((masjid) =>
-        haversineKm(mosque.lat, mosque.lng, masjid.latitude, masjid.longitude) < 0.15 &&
-        /agincourt muslim|namira|al[ -]?faisal|abu hurai|dar\s*us[ -]*salaam|islamic society of toronto/i.test(mosque.name)
-      )).map((mosque) => toMasjid(mosque, origin.lat, origin.lng, prayerTimes))]
-      .filter((masjid) => boundaryId || masjid.distanceKm <= radius)
-      .sort((a, b) => a.distanceKm - b.distanceKm)
-      .slice(0, boundaryId ? undefined : 40),
+    masjids: matches.map(masjid => {
+      const update = updates.get(masjid.id)
+      if (!update) return masjid
+      return { ...masjid, address: update.address ?? masjid.address, phone: update.phone ?? masjid.phone, website: update.website ?? masjid.website }
+    }),
   }
 }
 

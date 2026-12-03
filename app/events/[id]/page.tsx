@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, CalendarDays, Clock, MapPin } from 'lucide-react'
+import { EventFollow } from '@/components/events/event-notifications'
 import { categoryStyles } from '@/components/events/event-card'
 import { getEventById } from '@/lib/services/events'
 import { formatEventDate } from '@/lib/services/event-format'
@@ -38,6 +39,7 @@ export default async function EventDetailPage({ params }: Props) {
           {event.category}
         </span>
         <h1 className="mt-4 text-balance text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">{event.title}</h1>
+        {event.status === 'canceled' && <p className="mt-3 font-bold text-red-700">This event was canceled by the organizer.</p>}
         <p className="mt-4 text-pretty text-lg leading-relaxed text-foreground/85">{event.description}</p>
 
         <dl className="mt-8 grid gap-4 rounded-2xl border border-border bg-surface p-6 sm:grid-cols-3">
@@ -52,6 +54,13 @@ export default async function EventDetailPage({ params }: Props) {
           ))}
         </dl>
 
+        <div className="mt-5 flex flex-wrap gap-4">
+          <EventFollow kind="event" target={event.id} />
+          {event.sourceUrl && !event.sourceBroken && <a className={secondaryButton} href={event.sourceUrl}>Official announcement</a>}
+          {event.sourceBroken && <p className="text-sm">The original announcement is currently unavailable.</p>}
+          {event.registrationUrl && !event.registrationBroken && event.status !== 'canceled' && <a className={secondaryButton} href={event.registrationUrl}>Registration</a>}
+          {event.registrationBroken && <p className="text-sm">The registration link is unavailable.</p>}
+        </div>
         <h2 className="mt-10 text-xl font-bold text-navy">About this event</h2>
         <p className="mt-3 text-pretty leading-relaxed text-foreground/85">{event.details}</p>
 

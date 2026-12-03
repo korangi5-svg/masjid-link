@@ -3,6 +3,8 @@ import { PageHeader } from '@/components/site/page-header'
 import { EventList } from '@/components/events/event-list'
 import { getEvents } from '@/lib/services/events'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Upcoming Events',
   description: 'Prayers, classes, youth nights, and community events at masjids near you.',

@@ -4,6 +4,8 @@ import { getEvents } from '@/lib/services/events'
 import { getMasjidById } from '@/lib/services/masjids'
 import { Calendar } from './calendar'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Hijri and Gregorian Calendar',
   description: 'See Hijri and Gregorian dates, local prayer times, Islamic observances, masjid events, and public holidays.',

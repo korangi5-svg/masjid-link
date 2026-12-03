@@ -13,6 +13,12 @@ interface EventRow {
   masjid_id: string
   description: string
   details: string
+  status?: 'scheduled' | 'canceled'
+  archived?: boolean
+  source_url?: string
+  registration_url?: string
+  registration_state?: string
+  source_state?: string
 }
 
 function toEvent(row: EventRow): CommunityEvent {
@@ -27,6 +33,11 @@ function toEvent(row: EventRow): CommunityEvent {
     masjidId: row.masjid_id,
     description: row.description,
     details: row.details,
+    status: row.status,
+    sourceUrl: row.source_url ?? undefined,
+    registrationUrl: row.registration_url ?? undefined,
+    registrationBroken: row.registration_state === 'broken',
+    sourceBroken: row.source_state === 'broken',
   }
 }
 
@@ -40,7 +51,7 @@ export async function getEvents(): Promise<CommunityEvent[]> {
     console.error('[events] Supabase read failed:', error.message)
     return []
   }
-  return (data as EventRow[]).map(toEvent)
+  return (data as EventRow[]).filter(row => !row.archived && row.status !== 'canceled').map(toEvent)
 }
 
 export async function getEventById(id: string): Promise<CommunityEvent | null> {

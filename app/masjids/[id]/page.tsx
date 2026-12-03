@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, CalendarDays, Check, MapPin, Navigation, Phone } from 'lucide-react'
+import { EventFollow } from '@/components/events/event-notifications'
+import { getOfficialMasjidDetails } from '@/lib/services/masjid-operations'
 import { MasjidMap } from '@/components/masjids/masjid-map'
 import { PrayerTimesTable } from '@/components/masjids/prayer-times-table'
 import { getMasjidById } from '@/lib/services/masjids'
@@ -23,13 +25,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function MasjidDetailPage({ params }: Props) {
   const { id } = await params
-  const [masjid, events] = await Promise.all([getMasjidById(id), eventsEnabled ? getEvents() : []])
+  const [masjid, events, official] = await Promise.all([getMasjidById(id), eventsEnabled ? getEvents() : [], getOfficialMasjidDetails(id)])
   if (!masjid) notFound()
 
   const upcoming = events.filter((e) => e.masjidId === masjid.id)
-  const fullAddress = [masjid.address, masjid.city, masjid.province, masjid.postalCode].filter(Boolean).join(', ')
+  const fullAddress = official?.address ?? [masjid.address, masjid.city, masjid.province, masjid.postalCode].filter(Boolean).join(', ')
   const directionsHref = directionsUrl(masjid.latitude, masjid.longitude)
-  const phoneDigits = masjid.phone?.replace(/\D/g, '') ?? ''
+  const phone = official?.phone ?? masjid.phone
+  const website = official?.website ?? masjid.website
+  const phoneDigits = phone?.replace(/\D/g, '') ?? ''
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -51,11 +55,11 @@ export default async function MasjidDetailPage({ params }: Props) {
             </a>
             {phoneDigits ? (
               <a href={`tel:${phoneDigits}`} className={secondaryButton}>
-                <Phone className="size-4" aria-hidden="true" /> {masjid.phone}
+                <Phone className="size-4" aria-hidden="true" /> {phone}
               </a>
             ) : null}
-            {masjid.website ? (
-              <a href={masjid.website} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+            {website ? (
+              <a href={website} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
                 Visit website
               </a>
             ) : null}
@@ -96,6 +100,14 @@ export default async function MasjidDetailPage({ params }: Props) {
         </div>
 
         <aside>
+          <EventFollow kind="masjid" target={id} />
+          {official && <section className="my-5 rounded-xl border border-border p-4">
+            <h2 className="font-bold text-navy">From the masjid</h2>
+            {official.jummah && <p className="mt-2">Jumu’ah {official.jummah}</p>}
+            {official.iqamah && <p className="mt-2">Iqamah {official.iqamah}</p>}
+            {official.hours && <p className="mt-2">Hours {official.hours}</p>}
+            <p className="mt-3 text-sm text-muted-foreground">Checked {official.verified_at.slice(0, 10)} · <a className="underline" href={official.source_url}>Official source</a></p>
+          </section>}
           <PrayerTimesTable times={masjid.prayerTimes} />
           <MasjidMap masjids={[masjid]} showLinks={false} className="mt-6 h-64" />
         </aside>

@@ -40,6 +40,11 @@ export interface CommunityEvent {
   masjidId: string
   description: string
   details: string
+  status?: 'scheduled' | 'canceled'
+  sourceUrl?: string
+  registrationUrl?: string
+  registrationBroken?: boolean
+  sourceBroken?: boolean
 }
 
 export type ResourceCategoryId = 'quran' | 'hadith' | 'dua' | 'articles' | 'education'

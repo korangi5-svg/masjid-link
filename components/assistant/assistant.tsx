@@ -5,7 +5,7 @@ import { Mic, Square, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { inputClass, primaryButton, secondaryButton } from '@/lib/site'
 
-import { locales, scriptLanguage, unavailable, type Language } from '@/lib/assistant-language'
+import { isLanguage, locales, scriptLanguage, unavailable, type Language } from '@/lib/assistant-language'
 import { cn } from '@/lib/utils'
 import type { AssistantContext } from '@/lib/services/assistant-ai'
 
@@ -62,6 +62,8 @@ export function Assistant({ serverDictation }: { serverDictation: boolean }) {
   const [listening, setListening] = useState(false)
   const [voiceStatus, setVoiceStatus] = useState('')
   const [speechLocale, setSpeechLocale] = useState('')
+  const [replyLanguage, setReplyLanguage] = useState<Language | ''>('')
+  const [voiceStyle, setVoiceStyle] = useState('marin')
 
   useEffect(() => () => {
     voiceRequest.current += 1
@@ -85,17 +87,48 @@ export function Assistant({ serverDictation }: { serverDictation: boolean }) {
     setAudioStatus('')
   }
 
-  function toggleReading(answer: Result) {
+  async function toggleReading(answer: Result) {
     if (playback.current) return stopReading()
 
     const lang = answer.language ?? 'en'
+    const spoken = [answer.message, ...(answer.details ?? [])].join(' ').slice(0, 2400)
+    if (serverDictation) {
+      const controller = new AbortController()
+      const audio = new Audio()
+      let url: string | undefined
+      const active = { cancel: () => {
+        controller.abort()
+        audio.pause()
+        if (url) URL.revokeObjectURL(url)
+      } }
+      playback.current = active
+      setReading(true)
+      setAudioStatus('')
+      try {
+        const response = await fetch('/api/assistant/voice', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+          body: JSON.stringify({ text: spoken, language: lang, voice: voiceStyle }),
+        })
+        if (!response.ok) throw new Error('Voice unavailable')
+        const blob = await response.blob()
+        if (controller.signal.aborted) return
+        url = URL.createObjectURL(blob)
+        audio.src = url
+        audio.onended = () => { if (playback.current === active) stopReading() }
+        audio.onerror = () => { if (playback.current === active) { stopReading(); setAudioStatus(unavailable[lang]) } }
+        await audio.play()
+        return
+      } catch {
+        if (controller.signal.aborted) return
+        stopReading()
+      }
+    }
     const synthesis = window.speechSynthesis
     if (!synthesis || typeof SpeechSynthesisUtterance !== 'function') {
       setAudioStatus(unavailable[lang])
       return
     }
 
-    const spoken = [answer.message, ...(answer.details ?? [])].join(' ').slice(0, 2500)
     const speech = new SpeechSynthesisUtterance(spoken)
     const voices = synthesis.getVoices()
     const voice = voices.find(voice => voice.lang.toLowerCase() === locales[lang].toLowerCase())
@@ -127,7 +160,7 @@ export function Assistant({ serverDictation }: { serverDictation: boolean }) {
       return
     }
 
-    if (serverDictation && navigator.mediaDevices?.getUserMedia && typeof MediaRecorder === 'function') {
+    if (serverDictation && typeof navigator.mediaDevices?.getUserMedia === 'function' && typeof MediaRecorder === 'function') {
       void recordVoice()
       return
     }
@@ -341,7 +374,7 @@ export function Assistant({ serverDictation }: { serverDictation: boolean }) {
       const response = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, text, previous: context.current, previousLanguage: language.current }),
+        body: JSON.stringify({ mode, text, previous: context.current, previousLanguage: language.current, language: replyLanguage }),
         signal: AbortSignal.timeout(45000),
       })
       const answer: Result = await response.json()
@@ -349,7 +382,7 @@ export function Assistant({ serverDictation }: { serverDictation: boolean }) {
       if (answer.language) language.current = answer.language
       setResult(answer)
     } catch {
-      const lang = scriptLanguage(text) ?? language.current ?? 'en'
+      const lang = replyLanguage || scriptLanguage(text) || language.current || 'en'
       setResult({ message: unavailable[lang], language: lang })
     } finally {
       setBusy(false)
@@ -378,6 +411,18 @@ export function Assistant({ serverDictation }: { serverDictation: boolean }) {
             </button>
           )}
         </div>
+        <div className="mt-3 flex flex-wrap gap-4 text-sm">
+          <label>Reply language <select className="rounded border border-border bg-background p-1" value={replyLanguage} onChange={event => {
+            const value = event.target.value
+            setReplyLanguage(isLanguage(value) ? value : '')
+          }}>
+            <option value="">Automatic</option>
+            {dictationLanguages.filter(([locale]) => locale !== 'en-US' && locale !== 'en-GB').map(([locale, label]) => <option key={locale} value={locale.split('-')[0]}>{label}</option>)}
+          </select></label>
+          {serverDictation && <label>AI voice <select className="rounded border border-border bg-background p-1" value={voiceStyle} onChange={event => { stopReading(); setVoiceStyle(event.target.value) }}>
+            <option value="marin">Marin</option><option value="cedar">Cedar</option>
+          </select></label>}
+        </div>
         {!local && <p role="status" className="mt-2 text-sm text-muted-foreground">{voiceStatus}</p>}
         {!local && (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
@@ -389,7 +434,7 @@ export function Assistant({ serverDictation }: { serverDictation: boolean }) {
             </select>
           </div>
         )}
-        {!local && <p className="mt-2 text-sm text-muted-foreground">{serverDictation ? 'Speak sends your recording to OpenAI for transcription on supported browsers. Otherwise your browser may use its own speech provider.' : 'Your browser may send microphone audio to its speech provider.'} Read aloud uses your browser’s voices.</p>}
+        {!local && <p className="mt-2 text-sm text-muted-foreground">{serverDictation ? 'Speak sends your recording to OpenAI for transcription on supported browsers. Otherwise your browser may use its own speech provider.' : 'Your browser may send microphone audio to its speech provider.'} {serverDictation ? 'Read aloud uses an AI-generated voice with a browser voice fallback.' : 'Read aloud uses your browser’s voices.'}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="submit" className={primaryButton} disabled={busy || listening || !text.trim()}>
             {busy ? 'Looking up your request…' : local ? 'Find masjids and times' : 'Find an answer'}
