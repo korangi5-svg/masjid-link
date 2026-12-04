@@ -3,6 +3,7 @@
 import { MessageCircle, Mic, Square, Volume2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { scriptLanguage } from '@/lib/assistant-language'
 import { focusRing, navLinks } from '@/lib/site'
 
 const topics = [
@@ -158,7 +159,13 @@ export function SiteAssistant() {
     try {
       audio = new AudioContext()
       await audio.resume()
-      const response = await fetch('/api/assistant/read-aloud', {
+      let response = await fetch('/api/assistant/voice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: message, language: scriptLanguage(message) ?? 'en', speaker: 'arif' }),
+        signal: controller.signal,
+      })
+      if (!response.ok) response = await fetch('/api/assistant/read-aloud', {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         body: message,
@@ -171,10 +178,12 @@ export function SiteAssistant() {
       source.buffer = buffer
       source.connect(audio.destination)
       source.onended = () => {
-        if (stopPlayback.current === cancel) stopReading()
+        if (stopPlayback.current !== cancel) return
+        stopReading()
+        setVoiceStatus('')
       }
       source.start()
-      setVoiceStatus('')
+      setVoiceStatus('Playing Arif’s AI-generated voice.')
     } catch {
       if (stopPlayback.current !== cancel) return
       stopReading()

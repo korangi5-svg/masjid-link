@@ -52,12 +52,13 @@ export async function POST(request: Request) {
 
     const body = await request.text()
     if (new TextEncoder().encode(body).byteLength > 8000) return failure(413)
-    const { text, language } = JSON.parse(body)
+    const { text, language, speaker } = JSON.parse(body)
+    const isArif = speaker === 'arif'
     if (typeof text !== 'string' || !text.trim() || text.length > 2500 || !isLanguage(language)) return failure(400)
     const response = await fetch('https://api.openai.com/v1/audio/speech', {
       method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, signal,
-      body: JSON.stringify({ model: 'gpt-4o-mini-tts', voice: 'alloy', input: text,
-        instructions: `Read naturally in language ${language}. Preserve Islamic pronunciation and do not translate.` }),
+      body: JSON.stringify({ model: 'gpt-4o-mini-tts', voice: isArif ? 'cedar' : 'alloy', input: text,
+        instructions: `Read naturally in language ${language}. Preserve Islamic pronunciation and do not translate.${isArif ? ' Use a warm, conversational delivery with natural pacing.' : ''}` }),
     })
     if (!response.ok || !response.body) {
       const data = await response.json().catch(() => null)
