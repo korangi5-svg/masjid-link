@@ -18,18 +18,6 @@ const greeting = 'Assalam o Allaikum! I’m Arif, your Connect to Masjid assista
 const farewell = 'Thank you for visiting Connect to Masjid. Allah hafiz!'
 const fallback = 'I couldn’t get an answer right now. Please try again.'
 
-const arifVoiceNames = /\b(?:male|liam|david|mark|guy|christopher|eric|roger|steffan|george|ryan|daniel|alex|fred|aaron|james|thomas|oliver|arthur|gordon|rishi)\b/i
-
-function findArifVoice(voices: SpeechSynthesisVoice[]) {
-  const matchingVoices = voices.filter(({ lang, name }) =>
-    /^en(?:[-_]|$)/i.test(lang) && arifVoiceNames.test(name),
-  )
-
-  return matchingVoices.find(({ lang }) => lang.toLowerCase() === 'en-ca')
-    ?? matchingVoices.find(({ lang }) => lang.toLowerCase() === 'en-us')
-    ?? matchingVoices[0]
-}
-
 interface Dictation {
   lang: string
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
@@ -57,7 +45,7 @@ export function SiteAssistant() {
   const [reading, setReading] = useState(false)
   const [voiceStatus, setVoiceStatus] = useState('')
   const recognition = useRef<Dictation | null>(null)
-  const utterance = useRef<SpeechSynthesisUtterance | null>(null)
+  const stopPlayback = useRef<(() => void) | null>(null)
   const request = useRef<AbortController | null>(null)
   const context = useRef<unknown>(null)
   const pending = history.some((exchange) => !exchange.reply)
@@ -79,10 +67,8 @@ export function SiteAssistant() {
     const active = recognition.current
     recognition.current = null
     active?.abort()
-    if (utterance.current) {
-      utterance.current = null
-      window.speechSynthesis.cancel()
-    }
+    stopPlayback.current?.()
+    stopPlayback.current = null
   }, [])
 
   function stopDictation() {
@@ -93,9 +79,8 @@ export function SiteAssistant() {
   }
 
   function stopReading() {
-    if (!utterance.current) return
-    utterance.current = null
-    window.speechSynthesis.cancel()
+    stopPlayback.current?.()
+    stopPlayback.current = null
     setReading(false)
   }
 
@@ -145,12 +130,13 @@ export function SiteAssistant() {
     }
   }
 
-  function readReply() {
-    if (utterance.current) {
+  async function readReply() {
+    if (stopPlayback.current) {
       stopReading()
+      setVoiceStatus('')
       return
     }
-    if (!('speechSynthesis' in window)) {
+    if (!('AudioContext' in window)) {
       setVoiceStatus('Read aloud is unavailable in this browser.')
       return
     }
@@ -159,25 +145,41 @@ export function SiteAssistant() {
     const latest = history[history.length - 1]
     const message = ended ? farewell : latest ? latest.reply ? [latest.reply.message, ...(latest.reply.details ?? [])].join('. ') : '' : greeting
     if (!message) return
-    const speech = new SpeechSynthesisUtterance(message)
-    const voice = findArifVoice(window.speechSynthesis.getVoices())
-    if (voice) speech.voice = voice
-    speech.lang = voice?.lang ?? 'en-CA'
-    speech.onend = () => {
-      if (utterance.current !== speech) return
-      utterance.current = null
-      setReading(false)
+    const controller = new AbortController()
+    let audio: AudioContext | undefined
+    const cancel = () => {
+      controller.abort()
+      if (audio) void audio.close().catch(() => {})
     }
-    speech.onerror = () => {
-      if (utterance.current !== speech) return
-      utterance.current = null
-      setReading(false)
-      setVoiceStatus('Read aloud could not start. Check your browser’s audio settings.')
-    }
-    utterance.current = speech
-    setVoiceStatus('')
+    stopPlayback.current = cancel
+    setVoiceStatus('Preparing Arif’s voice…')
     setReading(true)
-    window.speechSynthesis.speak(speech)
+
+    try {
+      audio = new AudioContext()
+      await audio.resume()
+      const response = await fetch('/api/assistant/read-aloud', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        body: message,
+        signal: controller.signal,
+      })
+      if (!response.ok) throw new Error('Read aloud unavailable')
+      const buffer = await audio.decodeAudioData(await response.arrayBuffer())
+      if (stopPlayback.current !== cancel) return
+      const source = audio.createBufferSource()
+      source.buffer = buffer
+      source.connect(audio.destination)
+      source.onended = () => {
+        if (stopPlayback.current === cancel) stopReading()
+      }
+      source.start()
+      setVoiceStatus('')
+    } catch {
+      if (stopPlayback.current !== cancel) return
+      stopReading()
+      setVoiceStatus('Arif’s voice could not play. Please try again.')
+    }
   }
 
   function close() {
