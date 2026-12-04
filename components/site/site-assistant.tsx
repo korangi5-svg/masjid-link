@@ -18,6 +18,18 @@ const greeting = 'Assalam o Allaikum! I’m Arif, your Connect to Masjid assista
 const farewell = 'Thank you for visiting Connect to Masjid. Allah hafiz!'
 const fallback = 'I couldn’t get an answer right now. Please try again.'
 
+const arifVoiceNames = /\b(?:male|liam|david|mark|guy|christopher|eric|roger|steffan|george|ryan|daniel|alex|fred|aaron|james|thomas|oliver|arthur|gordon|rishi)\b/i
+
+function findArifVoice(voices: SpeechSynthesisVoice[]) {
+  const matchingVoices = voices.filter(({ lang, name }) =>
+    /^en(?:[-_]|$)/i.test(lang) && arifVoiceNames.test(name),
+  )
+
+  return matchingVoices.find(({ lang }) => lang.toLowerCase() === 'en-ca')
+    ?? matchingVoices.find(({ lang }) => lang.toLowerCase() === 'en-us')
+    ?? matchingVoices[0]
+}
+
 interface Dictation {
   lang: string
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
@@ -148,7 +160,9 @@ export function SiteAssistant() {
     const message = ended ? farewell : latest ? latest.reply ? [latest.reply.message, ...(latest.reply.details ?? [])].join('. ') : '' : greeting
     if (!message) return
     const speech = new SpeechSynthesisUtterance(message)
-    speech.lang = 'en-CA'
+    const voice = findArifVoice(window.speechSynthesis.getVoices())
+    if (voice) speech.voice = voice
+    speech.lang = voice?.lang ?? 'en-CA'
     speech.onend = () => {
       if (utterance.current !== speech) return
       utterance.current = null
