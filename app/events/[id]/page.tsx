@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils'
 
 type Props = { params: Promise<{ id: string }> }
 
+export const dynamic = 'force-dynamic'
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
   const event = await getEventById(id)
@@ -56,9 +58,10 @@ export default async function EventDetailPage({ params }: Props) {
         <p className="mt-3 text-pretty leading-relaxed text-foreground/85">{event.details}</p>
 
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href={`/masjids/${event.masjidId}`} className={primaryButton}>
+          {event.sourceUrl && event.sourceUrl.startsWith("https://") && <a href={event.sourceUrl} className={primaryButton}>Official event details</a>}
+          {event.masjidId !== "toronto-islamic-centre" && <Link href={`/masjids/${event.masjidId}`} className={secondaryButton}>
             View masjid
-          </Link>
+          </Link>}
           <Link href="/events" className={secondaryButton}>
             More events
           </Link>
