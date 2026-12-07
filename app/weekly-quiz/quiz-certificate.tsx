@@ -28,6 +28,7 @@ const certificateStyles = `
   .quiz-award-corner:nth-child(4) { bottom: .12rem; right: .12rem; }
   .quiz-award-seal { display: grid; place-items: center; width: 3rem; height: 3rem; margin: 0 auto .8rem; border: 3px double #aa8144; border-radius: 50%; color: #795522; font-size: 1.5rem; }
   .quiz-award-brand { margin: 0; font: 700 .75rem/1.5 system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; }
+  .quiz-award-location { margin: .15rem 0 .45rem; color: #62491f; font: .76rem/1.4 system-ui, sans-serif; }
   .quiz-award-title { margin: .5rem auto .8rem; font-size: clamp(1.65rem, 5vw, 3.1rem); line-height: 1.1; font-weight: 400; text-wrap: balance; }
   .quiz-award-label { margin: 0; font: 600 .72rem/1.5 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #62491f; }
   .quiz-award-name { display: block; width: fit-content; max-width: 100%; margin: .3rem auto .75rem; border-bottom: 1px solid #aa8144; padding: 0 .65rem .4rem; font-size: clamp(1.4rem, 5vw, 2.35rem); font-weight: 400; line-height: 1.16; overflow-wrap: anywhere; }
@@ -50,6 +51,7 @@ function CertificateDesign({ name, dailyDate, weeklyDate }: { name: string; dail
       {[1, 2, 3, 4].map(corner => <span key={corner} className="quiz-award-corner" aria-hidden="true" />)}
       <span className="quiz-award-seal" aria-hidden="true">✦</span>
       <p className="quiz-award-brand">Connect to Masjid</p>
+      <p className="quiz-award-location">Toronto, ON, Canada</p>
       <h3 className="quiz-award-title">Certificate of Completion</h3>
       <p className="quiz-award-label">Presented to</p>
       <strong className="quiz-award-name" dir="auto">{name || 'Your name'}</strong>
