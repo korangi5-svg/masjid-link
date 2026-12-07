@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useEffect, useRef, useState } from 'react'
+import { useQuizCompletion } from './quiz-certificate'
 import { primaryButton } from '@/lib/site'
 import { scoreQuiz, type QuizResult } from './actions'
 
@@ -15,8 +16,13 @@ function QuizAttempt({ date, questions, retry }: { date: string; questions: Ques
   const [result, submit, pending] = useActionState<QuizResult, FormData>(scoreQuiz.bind(null, date), {})
   const heading = useRef<HTMLHeadingElement>(null)
   const review = result.review
+  const complete = useQuizCompletion()
 
-  useEffect(() => { if (review) heading.current?.focus() }, [review])
+  useEffect(() => {
+    if (!review || review.length !== questions.length) return
+    complete('weekly', date)
+    heading.current?.focus()
+  }, [review, questions.length, complete, date])
 
   if (review) return (
     <section aria-labelledby="quiz-results">
@@ -35,6 +41,7 @@ function QuizAttempt({ date, questions, retry }: { date: string; questions: Ques
         ))}
       </ol>
       <button type="button" onClick={retry} className={primaryButton}>Try again</button>
+      <a href="#quiz-certificate" className="ml-4 font-semibold text-navy underline">View certificate progress</a>
     </section>
   )
 

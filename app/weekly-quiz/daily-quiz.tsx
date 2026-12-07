@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useQuizCompletion } from './quiz-certificate'
 import { primaryButton } from '@/lib/site'
 
 type Question = {
@@ -66,11 +67,16 @@ export function DailyQuiz({ date }: { date: string }) {
   const [answers, setAnswers] = useState<number[]>([])
   const heading = useRef<HTMLHeadingElement>(null)
   const question = questions[step]
+  const complete = useQuizCompletion()
   const checked = answers[step] !== undefined
 
   useEffect(() => {
     if (step > 0) heading.current?.focus()
   }, [step])
+
+  useEffect(() => {
+    if (answers.length === questions.length) complete('daily', date)
+  }, [answers.length, questions.length, complete, date])
 
   function advance(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -100,6 +106,7 @@ export function DailyQuiz({ date }: { date: string }) {
           setSelected(null)
           setStep(0)
         }}>Try again</button>
+        <a href="#quiz-certificate" className="ml-4 font-semibold text-navy underline">View certificate progress</a>
       </div>
     )
   }
