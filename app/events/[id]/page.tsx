@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, CalendarDays, Clock, MapPin } from 'lucide-react'
 import { categoryStyles } from '@/components/events/event-card'
 import { getEventById } from '@/lib/services/events'
+import { eventStructuredData } from '@/lib/services/event-schema'
 import { formatEventDate } from '@/lib/services/event-format'
 import { focusRing, primaryButton, secondaryButton } from '@/lib/site'
 import { cn } from '@/lib/utils'
@@ -23,6 +24,7 @@ export default async function EventDetailPage({ params }: Props) {
   const event = await getEventById(id)
   if (!event) notFound()
 
+  const schema = eventStructuredData(event)
   const details = [
     { icon: CalendarDays, label: 'Date', value: formatEventDate(event.date, { weekday: 'long', month: 'long' }) },
     { icon: Clock, label: 'Time', value: `${event.startTime} – ${event.endTime}` },
@@ -35,6 +37,7 @@ export default async function EventDetailPage({ params }: Props) {
         <ArrowLeft className="size-4" aria-hidden="true" /> All events
       </Link>
 
+      {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />}
       <article className="mt-6">
         <span className={cn('inline-block rounded-full px-3 py-1 text-xs font-semibold', categoryStyles[event.category])}>
           {event.category}

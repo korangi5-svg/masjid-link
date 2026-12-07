@@ -20,6 +20,13 @@ export default function HomePage() {
       <YourArea />
       <section className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
         <div>
+          <h2 className="text-2xl font-bold text-navy">Plan a Toronto masjid visit</h2>
+          <p className="mt-1 text-muted-foreground">Compare Jumu’ah times, check parking, and see what’s on this week.</p>
+        </div>
+        <Link href="/visit-planner" className={primaryButton}>Find Friday Prayer Times</Link>
+      </section>
+      <section className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
+        <div>
           <h2 className="inline-block rounded-full bg-navy px-6 py-3 text-2xl font-bold text-white">Connect to Masjid Assistant</h2>
           <p className="mt-1 text-muted-foreground">Find prayer times, get around the site, or look up an Islamic question.</p>
         </div>
