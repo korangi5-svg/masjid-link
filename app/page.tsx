@@ -6,6 +6,8 @@ import { YourArea } from '@/components/home/your-area'
 import Link from 'next/link'
 import { focusRing, primaryButton } from '@/lib/site'
 
+const homeActionButton = `inline-flex min-h-16 min-w-56 shrink-0 items-center justify-center rounded-full bg-navy px-8 py-4 text-center text-lg font-bold text-white shadow-md transition-colors hover:bg-brand-blue sm:min-h-[4.5rem] sm:min-w-64 sm:text-xl ${focusRing}`
+
 export const metadata: Metadata = {
   title: { absolute: 'Connect to Masjid | Find Local Mosques & Prayer Times' },
   description: 'Find local masjids, check prayer times, and explore community events and Islamic resources with Connect to Masjid.',
@@ -23,7 +25,7 @@ export default function HomePage() {
           <h2 className="text-2xl font-bold text-navy">Plan a Toronto masjid visit</h2>
           <p className="mt-1 text-muted-foreground">Compare Jumu’ah times, check parking, and see what’s on this week.</p>
         </div>
-        <Link href="/visit-planner" className={primaryButton}>Find Friday Prayer Times</Link>
+        <Link href="/visit-planner" className={homeActionButton}>Find Friday Prayer Times</Link>
       </section>
       <section className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
         <div>
@@ -31,7 +33,7 @@ export default function HomePage() {
           <p className="mt-1 text-muted-foreground">Find prayer times, get around the site, or look up an Islamic question.</p>
         </div>
         {/* Load a new document so the assistant’s microphone policy takes effect. */}
-        <a href="/assistant" className={`inline-flex min-h-16 min-w-56 shrink-0 items-center justify-center rounded-full bg-navy px-8 py-4 text-center text-lg font-bold text-white shadow-md transition-colors hover:bg-brand-blue sm:min-h-[4.5rem] sm:min-w-64 sm:text-xl ${focusRing}`}>
+        <a href="/assistant" className={homeActionButton}>
           Open Assistant
         </a>
       </section>
