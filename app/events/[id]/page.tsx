@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, CalendarDays, Clock, MapPin } from 'lucide-react'
+import { CopyEventLink } from '@/components/events/copy-event-link'
 import { categoryStyles } from '@/components/events/event-card'
 import { getEventById } from '@/lib/services/events'
 import { eventStructuredData } from '@/lib/services/event-schema'
@@ -60,7 +61,10 @@ export default async function EventDetailPage({ params }: Props) {
         <h2 className="mt-10 text-xl font-bold text-navy">About this event</h2>
         <p className="mt-3 text-pretty leading-relaxed text-foreground/85">{event.details}</p>
 
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-8 flex flex-wrap items-start gap-3">
+          {schema && <a href={'/events/' + encodeURIComponent(event.id) + '/calendar'} className={secondaryButton}>Add to calendar</a>}
+          <CopyEventLink url={'https://masjid-link.vercel.app/events/' + encodeURIComponent(event.id)} />
+          <a href={'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(event.location)} className={secondaryButton}>Get directions</a>
           {event.sourceUrl && event.sourceUrl.startsWith("https://") && <a href={event.sourceUrl} className={primaryButton}>Official event details</a>}
           {event.masjidId !== "toronto-islamic-centre" && <Link href={`/masjids/${event.masjidId}`} className={secondaryButton}>
             View masjid

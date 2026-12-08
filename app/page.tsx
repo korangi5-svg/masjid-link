@@ -20,6 +20,13 @@ export default function HomePage() {
     <>
       <Hero />
       <YourArea />
+      <section className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-6 rounded-[2rem] bg-linear-to-br from-[#09253d] via-[#103851] to-[#0c6659] px-6 py-8 text-white shadow-lg sm:px-10">
+          <div><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">This Weekend Near Me</h2>
+          <p className="mt-2 text-white/90">Explore upcoming classes and community events at five Toronto masjids.</p></div>
+          <Link href="/this-weekend" className={`rounded-full bg-[#f2d8a7] px-6 py-3 text-sm font-bold text-[#09253d] hover:bg-white ${focusRing}`}>Explore this weekend</Link>
+        </div>
+      </section>
       <section className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
         <div>
           <h2 className="text-2xl font-bold text-navy">Plan a Toronto masjid visit</h2>
