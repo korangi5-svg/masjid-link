@@ -55,6 +55,8 @@ export const contactInfo = {
 export const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2'
 
+export const homePillSize = 'inline-flex h-14 w-[22.25rem] max-w-full items-center justify-center'
+
 export const primaryButton = `inline-flex items-center justify-center gap-2 rounded-full bg-navy px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-blue disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`
 
 export const secondaryButton = `inline-flex items-center justify-center gap-2 rounded-full border border-navy/20 bg-white px-6 py-3 text-sm font-semibold text-navy transition-colors hover:border-teal hover:text-teal ${focusRing}`

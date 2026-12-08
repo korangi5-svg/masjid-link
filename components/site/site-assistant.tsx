@@ -4,7 +4,7 @@ import { MessageCircle, Mic, Square, Volume2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { scriptLanguage } from '@/lib/assistant-language'
-import { focusRing, navLinks } from '@/lib/site'
+import { focusRing, homePillSize, navLinks } from '@/lib/site'
 
 const topics = [
   { label: 'Find a masjid', answer: 'Search by city or masjid name. You can also use your location from the finder.', href: '/masjids', link: 'Open masjid finder' },
@@ -368,7 +368,7 @@ export function SiteAssistant() {
         aria-expanded={open}
         aria-controls={open ? 'site-assistant' : undefined}
         onClick={() => open ? close() : setOpen(true)}
-        className={`pointer-events-auto inline-flex min-h-16 items-center gap-3 rounded-full bg-navy px-6 py-4 text-lg font-bold text-white shadow-xl sm:min-h-[4.5rem] sm:px-8 sm:text-xl transition-colors hover:bg-brand-blue ${focusRing}`}
+        className={`pointer-events-auto ${homePillSize} gap-3 rounded-full bg-navy px-3 text-lg font-bold text-white shadow-xl sm:text-xl transition-colors hover:bg-brand-blue ${focusRing}`}
       >
         <MessageCircle aria-hidden="true" className="size-6 shrink-0 sm:size-7" />
         {open ? 'Hide chat' : 'Chat with Arif'}

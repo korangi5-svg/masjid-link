@@ -4,10 +4,10 @@ import { FeatureGrid } from '@/components/home/feature-grid'
 import { QuranQuote } from '@/components/home/quran-quote'
 import { YourArea } from '@/components/home/your-area'
 import Link from 'next/link'
-import { focusRing } from '@/lib/site'
+import { focusRing, homePillSize } from '@/lib/site'
 
-const homeActionRow = 'mx-auto grid max-w-7xl items-center gap-4 px-4 py-6 sm:grid-cols-[minmax(0,1fr)_20rem] sm:px-6 lg:px-8'
-const homeActionButton = `inline-flex h-16 w-72 max-w-full justify-self-start items-center justify-center rounded-full bg-navy px-3 text-center text-lg leading-tight font-bold text-white shadow-md transition-colors hover:bg-brand-blue sm:h-[4.5rem] sm:w-80 sm:text-xl ${focusRing}`
+const homeActionRow = 'mx-auto grid max-w-7xl items-center gap-4 px-4 py-6 md:grid-cols-[minmax(0,1fr)_22.25rem] sm:px-6 lg:px-8'
+const homeActionButton = `${homePillSize} justify-self-start rounded-full bg-navy px-3 text-center text-lg leading-tight font-bold text-white shadow-md transition-colors hover:bg-brand-blue sm:text-xl ${focusRing}`
 
 export const metadata: Metadata = {
   title: { absolute: 'Connect to Masjid | Find Local Mosques & Prayer Times' },
@@ -37,7 +37,7 @@ export default function HomePage() {
       </section>
       <section className={homeActionRow}>
         <div>
-          <h2 className="inline-block rounded-full bg-navy px-6 py-3 text-2xl font-bold text-white">Connect to Masjid Assistant</h2>
+          <h2 className={`${homePillSize} rounded-full bg-navy px-3 text-center text-lg font-bold leading-tight text-white sm:text-2xl`}>Connect to Masjid Assistant</h2>
           <p className="mt-1 text-muted-foreground">Find prayer times, get around the site, or look up an Islamic question.</p>
         </div>
         {/* Load a new document so the assistant’s microphone policy takes effect. */}
