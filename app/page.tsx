@@ -7,7 +7,9 @@ import Link from 'next/link'
 import { focusRing, homePillSize } from '@/lib/site'
 
 const homeActionRow = 'mx-auto grid max-w-7xl items-center gap-4 px-4 py-6 md:grid-cols-[minmax(0,1fr)_22.25rem] sm:px-6 lg:px-8'
-const homeActionButton = `${homePillSize} justify-self-start rounded-full bg-navy px-3 text-center text-lg leading-tight font-bold text-white shadow-md transition-colors hover:bg-brand-blue sm:text-xl ${focusRing}`
+const homeActionButtonBase = `${homePillSize} justify-self-start rounded-full px-3 text-center text-lg leading-tight font-bold text-white shadow-md transition-colors sm:text-xl ${focusRing}`
+const homeActionButton = homeActionButtonBase + ' bg-navy hover:bg-brand-blue'
+const lessonButton = homeActionButtonBase + ' bg-navy-deep hover:bg-navy'
 
 export const metadata: Metadata = {
   title: { absolute: 'Connect to Masjid | Find Local Mosques & Prayer Times' },
@@ -48,7 +50,7 @@ export default function HomePage() {
       <FeatureGrid />
       <section className={homeActionRow + ' rounded-3xl bg-surface'}>
         <div><p className="text-sm font-semibold uppercase tracking-wider text-teal-dark">Five minutes for your faith</p><h2 className="mt-3 text-3xl font-bold text-navy">Your daily moment of learning</h2><p className="my-4 max-w-xl text-muted-foreground">A Quran verse, authentic hadith, dua, reflection, and one small action. A fresh practice each day.</p></div>
-        <Link href="/daily-learning" className={homeActionButton}>Read today’s lesson</Link>
+        <Link href="/daily-learning" className={lessonButton}>Read today’s lesson</Link>
       </section>
       <QuranQuote />
     </>
