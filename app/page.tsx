@@ -6,7 +6,7 @@ import { YourArea } from '@/components/home/your-area'
 import Link from 'next/link'
 import { focusRing, primaryButton } from '@/lib/site'
 
-const homeActionButton = `inline-flex min-h-16 min-w-56 shrink-0 items-center justify-center rounded-full bg-navy px-8 py-4 text-center text-lg font-bold text-white shadow-md transition-colors hover:bg-brand-blue sm:min-h-[4.5rem] sm:min-w-64 sm:text-xl ${focusRing}`
+const homeActionButton = `inline-flex h-16 w-72 max-w-full shrink-0 items-center justify-center rounded-full bg-navy px-3 text-center text-lg leading-tight font-bold text-white shadow-md transition-colors hover:bg-brand-blue sm:h-[4.5rem] sm:w-80 sm:text-xl ${focusRing}`
 
 export const metadata: Metadata = {
   title: { absolute: 'Connect to Masjid | Find Local Mosques & Prayer Times' },
