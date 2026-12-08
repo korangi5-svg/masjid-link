@@ -4,7 +4,7 @@ import { FeatureGrid } from '@/components/home/feature-grid'
 import { QuranQuote } from '@/components/home/quran-quote'
 import { YourArea } from '@/components/home/your-area'
 import Link from 'next/link'
-import { focusRing, primaryButton } from '@/lib/site'
+import { focusRing } from '@/lib/site'
 
 const homeActionButton = `inline-flex h-16 w-72 max-w-full shrink-0 items-center justify-center rounded-full bg-navy px-3 text-center text-lg leading-tight font-bold text-white shadow-md transition-colors hover:bg-brand-blue sm:h-[4.5rem] sm:w-80 sm:text-xl ${focusRing}`
 
@@ -45,7 +45,7 @@ export default function HomePage() {
         </a>
       </section>
       <FeatureGrid />
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8"><div className="rounded-3xl bg-surface p-8 sm:flex sm:items-center sm:justify-between sm:gap-6"><div><p className="text-sm font-semibold uppercase tracking-wider text-teal-dark">Five minutes for your faith</p><h2 className="mt-3 text-3xl font-bold text-navy">Your daily moment of learning</h2><p className="my-4 max-w-xl text-muted-foreground">A Quran verse, authentic hadith, dua, reflection, and one small action. A fresh practice each day.</p></div><Link href="/daily-learning" className={primaryButton}>Read today’s lesson</Link></div></section>
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8"><div className="rounded-3xl bg-surface p-8 sm:flex sm:items-center sm:justify-between sm:gap-6"><div><p className="text-sm font-semibold uppercase tracking-wider text-teal-dark">Five minutes for your faith</p><h2 className="mt-3 text-3xl font-bold text-navy">Your daily moment of learning</h2><p className="my-4 max-w-xl text-muted-foreground">A Quran verse, authentic hadith, dua, reflection, and one small action. A fresh practice each day.</p></div><Link href="/daily-learning" className={homeActionButton}>Read today’s lesson</Link></div></section>
       <QuranQuote />
     </>
   )
