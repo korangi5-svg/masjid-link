@@ -47,6 +47,10 @@ export default function HomePage() {
           Open Assistant
         </a>
       </section>
+      <section className={homeActionRow}>
+        <div><h2 className="text-2xl font-bold text-navy">My Masjid Week</h2><p className="mt-1 text-muted-foreground">Keep your favourite masjids, Friday prayer options, and saved events together.</p></div>
+        <Link href="/my-masjid-week" className={homeActionButton}>Open My Masjid Week</Link>
+      </section>
       <FeatureGrid />
       <section className={homeActionRow + ' rounded-3xl bg-surface'}>
         <div><p className="text-sm font-semibold uppercase tracking-wider text-teal-dark">Five minutes for your faith</p><h2 className="mt-3 text-3xl font-bold text-navy">Your daily moment of learning</h2><p className="my-4 max-w-xl text-muted-foreground">A Quran verse, authentic hadith, dua, reflection, and one small action. A fresh practice each day.</p></div>

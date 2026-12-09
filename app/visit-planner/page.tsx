@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { SaveWeekItem } from '@/components/masjids/saved-item'
 import { getEvents, formatEventDate } from '@/lib/services/events'
 import { inputClass, primaryButton, secondaryButton } from '@/lib/site'
 import { visits, matchesVisit } from './visits'
@@ -70,6 +71,7 @@ export default async function VisitPlanner({ searchParams }: Props) {
                 <a className="underline" href={'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(visit.address)}>Directions</a>
                 <a className="underline" href={'https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=' + encodeURIComponent(visit.address)}>Transit</a>
               </div>
+              <div className="mt-3"><SaveWeekItem kind="masjids" id={visit.id} label={visit.name} /></div>
               <p className="mt-3 text-xs text-muted-foreground">Source checked December 7, 2026</p>
             </article>
           ))}

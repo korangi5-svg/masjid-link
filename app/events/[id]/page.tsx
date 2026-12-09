@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, CalendarDays, Clock, MapPin } from 'lucide-react'
+import { SaveWeekItem } from '@/components/masjids/saved-item'
 import { CopyEventLink } from '@/components/events/copy-event-link'
 import { categoryStyles } from '@/components/events/event-card'
 import { getEventById } from '@/lib/services/events'
@@ -63,6 +64,8 @@ export default async function EventDetailPage({ params }: Props) {
 
         <div className="mt-8 flex flex-wrap items-start gap-3">
           {schema && <a href={'/events/' + encodeURIComponent(event.id) + '/calendar'} className={secondaryButton}>Add to calendar</a>}
+          <SaveWeekItem kind="events" id={event.id} />
+          <a href={'/events/' + encodeURIComponent(event.id) + '/poster'} className={secondaryButton}>Download event poster</a>
           <CopyEventLink url={'https://masjid-link.vercel.app/events/' + encodeURIComponent(event.id)} />
           <a href={'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(event.location)} className={secondaryButton}>Get directions</a>
           {event.sourceUrl && event.sourceUrl.startsWith("https://") && <a href={event.sourceUrl} className={primaryButton}>Official event details</a>}
