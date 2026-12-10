@@ -294,7 +294,7 @@ export function SiteAssistant() {
               <Sparkles aria-hidden="true" className="size-5 text-amber-200" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 id="site-assistant-title" className="text-base font-bold leading-tight">Have you any Question ?</h2>
+              <h2 id="site-assistant-title" className="text-base font-bold leading-tight">Ask Mohammad Arif Khan</h2>
               <p className="mt-1 text-sm text-white/80">Masjid Link site guide</p>
             </div>
             <button type="button" onClick={readReply} aria-label={reading ? 'Stop reading' : 'Read latest reply aloud'} title={reading ? 'Stop reading' : 'Read latest reply aloud'} className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 hover:bg-white/15 ${focusRing}`}>
@@ -386,7 +386,7 @@ export function SiteAssistant() {
         className={`pointer-events-auto ${homePillSize} gap-3 rounded-full bg-navy px-3 text-lg font-bold text-white shadow-xl sm:text-xl transition-colors hover:bg-brand-blue ${focusRing}`}
       >
         <MessageCircle aria-hidden="true" className="size-6 shrink-0 sm:size-7" />
-        {open ? 'Hide chat' : 'Have you any Question ?'}
+        {open ? 'Hide chat' : 'Ask Mohammad Arif Khan'}
       </button>
     </div>
   )
