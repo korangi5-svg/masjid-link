@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 }
 
 const websites = [
+  { name: 'The Last Sermon of Prophet Muhammad (PBUH)', href: 'https://www.islamic-relief.org.uk/giving/islamic-giving/qurbani/dhul-hijjah/last-sermon-of-prophet-muhammad/', description: 'Read the Farewell Sermon and its historical context on Islamic Relief UK.' },
   { name: 'Quran.com', href: 'https://quran.com/', description: 'Read the Quran with translations, tafsir, and audio recitations.' },
   { name: 'Tafheem Ul Quran Full', href: 'https://www.youtube.com/c/TafheemUlQuranFull', description: 'Watch Tafheem Ul Quran Full on YouTube.' },
   { name: 'Sunnah.com', href: 'https://sunnah.com/', description: 'Search hadith collections and find daily duas.' },
