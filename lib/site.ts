@@ -9,7 +9,7 @@ export const navLinks = [
   { href: '/quran-radio', label: 'Quran Radio' },
   { href: '/islamic-websites', label: 'Islamic Websites' },
   { href: '/daily-learning', label: 'Daily Learning' },
-  { href: '/weekly-quiz', label: 'Weekly Islamic Quiz' },
+  { href: '/weekly-quiz', label: 'Quiz' },
   { href: '/calendar', label: 'Calendar' },
   { href: '/about', label: 'Aboute Connect to Masjid' },
   { href: '/about-me', label: 'About Me' },
