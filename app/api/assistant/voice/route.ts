@@ -57,8 +57,8 @@ export async function POST(request: Request) {
     if (typeof text !== 'string' || !text.trim() || text.length > 2500 || !isLanguage(language)) return failure(400)
     const response = await fetch('https://api.openai.com/v1/audio/speech', {
       method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, signal,
-      body: JSON.stringify({ model: 'gpt-4o-mini-tts', voice: isArif ? 'cedar' : 'alloy', input: text,
-        instructions: `Read naturally in language ${language}. Preserve Islamic pronunciation and do not translate.${isArif ? ' Use a warm, conversational delivery with natural pacing.' : ''}` }),
+      body: JSON.stringify({ model: 'gpt-4o-mini-tts', voice: isArif ? 'onyx' : 'alloy', input: text,
+        instructions: `Read naturally in language ${language}. Preserve Islamic pronunciation and do not translate.${isArif ? ' Use a warm, relaxed adult male voice. Speak conversationally, with natural pauses and gentle emphasis. Say Assalamu alaikum clearly and warmly.' : ''}` }),
     })
     if (!response.ok || !response.body) {
       const data = await response.json().catch(() => null)
