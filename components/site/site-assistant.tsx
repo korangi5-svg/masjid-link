@@ -1,6 +1,6 @@
 'use client'
 
-import { MessageCircle, Mic, Square, Volume2, X } from 'lucide-react'
+import { MessageCircle, Mic, Search, Sparkles, Square, Volume2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { scriptLanguage } from '@/lib/assistant-language'
@@ -13,9 +13,15 @@ const topics = [
   { label: 'Contact the team', answer: 'Use the contact page to reach the Connect to Masjid team.', href: '/contact', link: 'Open contact page' },
 ]
 
-const availableTopics = topics.filter((topic) => navLinks.some(({ href }) => href === topic.href))
+const availableTopics = [
+  ...topics.slice(0, 2),
+  { label: 'This weekend', answer: 'Find upcoming Friday through Sunday events and filter by neighbourhood, day, or event type.', href: '/this-weekend', link: 'Open the weekend finder' },
+  { label: 'Friday prayer times', answer: 'Compare published Jumu’ah times and plan your visit.', href: '/visit-planner', link: 'Find Friday prayer times' },
+  { label: 'Quiz certificate', answer: 'Complete the daily and weekly quizzes to print or save your certificate.', href: '/weekly-quiz#quiz-certificate', link: 'Open quiz certificates' },
+  ...topics.slice(2),
+].filter(topic => topic.href !== '/events' || navLinks.some(link => link.href === '/events'))
 
-const greeting = 'Assalam o Allaikum! I’m Arif, your Connect to Masjid assistant. How can I help you today?'
+const greeting = 'Assalamu alaikum! I can help you find pages, prayer times, events, and learning resources on Masjid Link. What are you looking for?'
 const farewell = 'Thank you for visiting Connect to Masjid. Allah hafiz!'
 const fallback = 'I couldn’t get an answer right now. Please try again.'
 
@@ -44,6 +50,7 @@ export function SiteAssistant() {
   const [history, setHistory] = useState<Exchange[]>([])
   const [listening, setListening] = useState(false)
   const [reading, setReading] = useState(false)
+  const greeted = useRef(false)
   const [voiceStatus, setVoiceStatus] = useState('')
   const recognition = useRef<Dictation | null>(null)
   const stopPlayback = useRef<(() => void) | null>(null)
@@ -153,7 +160,7 @@ export function SiteAssistant() {
       if (audio) void audio.close().catch(() => {})
     }
     stopPlayback.current = cancel
-    setVoiceStatus('Preparing Arif’s voice…')
+    setVoiceStatus('Preparing audio…')
     setReading(true)
 
     try {
@@ -183,11 +190,11 @@ export function SiteAssistant() {
         setVoiceStatus('')
       }
       source.start()
-      setVoiceStatus('Playing Arif’s AI-generated voice.')
+      setVoiceStatus('Playing AI-generated audio.')
     } catch {
       if (stopPlayback.current !== cancel) return
       stopReading()
-      setVoiceStatus('Arif’s voice could not play. Please try again.')
+      setVoiceStatus('Audio could not play. Use the speaker to try again.')
     }
   }
 
@@ -218,7 +225,7 @@ export function SiteAssistant() {
     requestAnimationFrame(() => input.current?.focus())
   }
 
-  async function ask(value: string, topic?: (typeof topics)[number]) {
+  async function ask(value: string, topic?: (typeof availableTopics)[number]) {
     if (request.current) return
     stopDictation()
     stopReading()
@@ -239,7 +246,7 @@ export function SiteAssistant() {
       const response = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'question', text: value, previous: context.current }),
+        body: JSON.stringify({ mode: 'question', text: value, previous: context.current, siteOnly: true }),
         signal: controller.signal,
       })
       const result: Reply = await response.json()
@@ -282,16 +289,17 @@ export function SiteAssistant() {
           aria-labelledby="site-assistant-title"
           className="pointer-events-auto flex h-[min(42rem,calc(100dvh-9rem-env(safe-area-inset-bottom)))] w-full max-w-[40rem] flex-col overflow-hidden rounded-2xl border border-navy/15 bg-white text-navy shadow-2xl sm:w-[min(40rem,calc(100vw-3rem))]"
         >
-          <header className="flex shrink-0 items-center gap-3 bg-navy px-4 py-4 text-white">
+          <header className="flex shrink-0 items-center gap-3 bg-linear-to-r from-navy-deep via-navy to-teal-dark px-4 py-4 text-white">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15">
-              <MessageCircle aria-hidden="true" className="size-5" />
+              <Sparkles aria-hidden="true" className="size-5 text-amber-200" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 id="site-assistant-title" className="text-base leading-tight font-semibold">Arif</h2>
-              <p className="mt-1 text-sm text-white/80">Automated Masjid Assistant</p>
+              <h2 id="site-assistant-title" className="text-base font-bold leading-tight">Have you any Question ?</h2>
+              <p className="mt-1 text-sm text-white/80">Masjid Link site guide</p>
             </div>
-            <button type="button" onClick={readReply} aria-label={reading ? 'Stop reading' : 'Read latest reply aloud'} title={reading ? 'Stop reading' : 'Read latest reply aloud'} className={`grid size-10 shrink-0 place-items-center rounded-lg hover:bg-white/15 ${focusRing}`}>
+            <button type="button" onClick={readReply} aria-label={reading ? 'Stop reading' : 'Read latest reply aloud'} title={reading ? 'Stop reading' : 'Read latest reply aloud'} className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 hover:bg-white/15 ${focusRing}`}>
               {reading ? <Square aria-hidden="true" className="size-4" /> : <Volume2 aria-hidden="true" className="size-5" />}
+              <span className="hidden text-xs font-semibold sm:inline">{reading ? 'Stop' : 'Read aloud'}</span>
             </button>
             <button type="button" onClick={close} aria-label="Close chat" className={`grid size-10 shrink-0 place-items-center rounded-lg hover:bg-white/15 ${focusRing}`}>
               <X aria-hidden="true" className="size-5" />
@@ -310,7 +318,7 @@ export function SiteAssistant() {
               <div key={index} className="space-y-2">
                 <p className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-sm bg-navy px-3.5 py-2 wrap-break-word text-white">{message}</p>
                 <div className="mr-6 rounded-2xl rounded-tl-sm border border-border bg-white px-3.5 py-3">
-                  <p className="whitespace-pre-line wrap-break-word">{reply?.message ?? 'Arif is preparing an answer…'}</p>
+                  <p className="whitespace-pre-line wrap-break-word">{reply?.message ?? 'Looking through Masjid Link…'}</p>
                   {!!reply?.details?.length && (
                     <ul className="mt-2 list-disc pl-5">
                       {reply.details.map((detail, index) => <li key={index}>{detail}</li>)}
@@ -346,14 +354,14 @@ export function SiteAssistant() {
                   id="site-assistant-question"
                   value={question}
                   onChange={(event) => setQuestion(event.target.value)}
-                  placeholder="Type your question"
+                  placeholder="Search or ask about Masjid Link"
                   maxLength={500}
                   className={`min-w-0 flex-1 rounded-lg border border-border px-3 py-2 text-base ${focusRing}`}
                 />
                 <button type="button" onClick={dictate} aria-label={listening ? 'Stop voice input' : 'Speak your question'} title={listening ? 'Stop voice input' : 'Speak your question'} className={`grid min-h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-teal-dark hover:bg-teal/10 ${focusRing}`}>
                   {listening ? <Square aria-hidden="true" className="size-4" /> : <Mic aria-hidden="true" className="size-5" />}
                 </button>
-                <button type="submit" disabled={pending || !question.trim()} className={`rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white transition-colors enabled:hover:bg-brand-blue disabled:opacity-50 ${focusRing}`}>Send</button>
+                <button type="submit" disabled={pending || !question.trim()} className={`rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white transition-colors enabled:hover:bg-brand-blue disabled:opacity-50 ${focusRing}`} aria-label="Search or send question"><Search className="size-5" aria-hidden="true" /></button>
               </form>
               <div className="flex justify-end px-3 py-2">
                 <button type="button" onClick={endChat} className={`rounded px-2 py-1 text-sm font-medium text-teal-dark hover:underline ${focusRing}`}>End chat</button>
@@ -367,11 +375,18 @@ export function SiteAssistant() {
         type="button"
         aria-expanded={open}
         aria-controls={open ? 'site-assistant' : undefined}
-        onClick={() => open ? close() : setOpen(true)}
+        onClick={() => {
+          if (open) { close(); return }
+          setOpen(true)
+          if (!greeted.current) {
+            greeted.current = true
+            void readReply()
+          }
+        }}
         className={`pointer-events-auto ${homePillSize} gap-3 rounded-full bg-navy px-3 text-lg font-bold text-white shadow-xl sm:text-xl transition-colors hover:bg-brand-blue ${focusRing}`}
       >
         <MessageCircle aria-hidden="true" className="size-6 shrink-0 sm:size-7" />
-        {open ? 'Hide chat' : 'Chat with Arif'}
+        {open ? 'Hide chat' : 'Have you any Question ?'}
       </button>
     </div>
   )

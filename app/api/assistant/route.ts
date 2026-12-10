@@ -9,6 +9,7 @@ import { getQuestionCatalog } from '@/lib/services/question-catalog'
 import { geocodeLocation } from '@/lib/services/geocoding'
 import { searchMasjidsNearby } from '@/lib/services/masjids'
 import { getPrayerTimes } from '@/lib/services/prayer-times'
+import { searchSite } from '@/lib/services/site-search'
 import { navLinks } from '@/lib/site'
 
 type Link = { label: string; href: string }
@@ -43,7 +44,7 @@ function readPrayerTimeQuestion(question: string) {
   return { place, name }
 }
 
-async function answerQuestion(question: string, generate?: () => Promise<string>) {
+async function answerQuestion(question: string, generate?: () => Promise<string>, siteOnly = false) {
   const prayerTime = readPrayerTimeQuestion(question)
   if (prayerTime) {
     if (!prayerTime.place || prayerTime.place.length > 100) {
@@ -52,6 +53,18 @@ async function answerQuestion(question: string, generate?: () => Promise<string>
       ])
     }
     return localResults(prayerTime.place, prayerTime.name)
+  }
+
+  if (siteOnly) {
+    const matches = await searchSite(question, 5, true)
+    const search = { label: 'Search all of Masjid Link', href: '/search?q=' + encodeURIComponent(question.slice(0, 100)) }
+    if (matches.length) {
+      const [best] = matches
+      return reply(best.entry.description, [...matches.map(({ entry }) => ({ href: entry.href, label: entry.title })), search])
+    }
+    return reply('I couldn’t find an exact match on Masjid Link. Try a shorter phrase, or choose a page to get started.', [
+      search, { label: 'Browse the masjid directory', href: '/masjids' }, { label: 'Explore Islamic resources', href: '/resources' },
+    ])
   }
 
   const { items } = await getQuestionCatalog(getSupabaseAdmin())
@@ -123,6 +136,7 @@ export async function POST(request: Request) {
     if (body.length > 4500) return NextResponse.json({ message: 'Please shorten your request.' }, { status: 413 })
     const input = JSON.parse(body)
     const mode = input?.mode
+    const siteOnly = input?.siteOnly === true
     const text = typeof input?.text === 'string' ? input.text.trim() : ''
     if (!text || (mode !== 'local' && mode !== 'question') || text.length > (mode === 'local' ? 100 : 500)) {
       return NextResponse.json({ message: 'Enter a location or a short question.' }, { status: 400 })
@@ -133,11 +147,11 @@ export async function POST(request: Request) {
     language = scriptLanguage(text) ?? priorLanguage ?? 'en'
     const paidServices = process.env.ASSISTANT_PAID_SERVICES === 'true' && Boolean(process.env.OPENAI_API_KEY)
     if (!paidServices) {
-      const curated = mode === 'question' ? findCuratedAnswer(text) : undefined
+      const curated = mode === 'question' && !siteOnly ? findCuratedAnswer(text) : undefined
       if (curated) return NextResponse.json({ ...curated, context: { text, query: text, mode, language: curated.language } }, { headers })
-      const fallback = curatedFallback(text)
+      const fallback = siteOnly ? undefined : curatedFallback(text)
       if (fallback) return NextResponse.json(fallback, { headers })
-      const result = mode === 'local' ? await localResults(text) : await answerQuestion(text)
+      const result = mode === 'local' ? await localResults(text) : await answerQuestion(text, undefined, siteOnly)
       return NextResponse.json({ ...result, language: 'en', context: { text, query: text, mode, language: 'en' } }, { headers })
     }
 
@@ -159,7 +173,7 @@ export async function POST(request: Request) {
 
     const result = mode === 'local'
       ? await localResults(query)
-      : await answerQuestion(query, () => generateAnswer(query, 'en'))
+      : await answerQuestion(query, () => generateAnswer(query, 'en'), siteOnly)
     const context = { text, query, mode, language }
     if (language === 'en') return NextResponse.json({ ...result, language, context }, { headers })
     const translated = await localize(language, text, result.message, result.details, result.links.map(link => link.label))
