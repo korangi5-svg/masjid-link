@@ -5,7 +5,7 @@ import { QuizCertificate } from './quiz-certificate'
 import { QuizForm } from './quiz-form'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Weekly Islamic Quiz', description: 'Take a daily mixed-topic quiz or test your Islamic knowledge with the weekly quiz.' }
+export const metadata = { title: "Weekly and Daily Quiz's", description: 'Take a daily mixed-topic quiz or test your Islamic knowledge with the weekly quiz.' }
 
 export default function WeeklyQuizPage() {
   const now = new Date()
@@ -16,7 +16,7 @@ export default function WeeklyQuizPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <Link href="/daily-learning" className="text-sm font-semibold text-navy underline">Back to Daily Learning</Link>
-      <h1 className="mt-5 text-3xl font-bold text-navy sm:text-4xl">Weekly Islamic Quiz</h1>
+      <h1 className="mt-5 text-3xl font-bold text-navy sm:text-4xl">Weekly and Daily Quiz&apos;s</h1>
       <nav aria-label="Quizzes" className="my-6 flex flex-wrap gap-4">
         <a className="font-semibold text-navy underline" href="#daily-quiz">Daily Quiz</a>
         <a className="font-semibold text-navy underline" href="#weekly-quiz">Weekly Quiz</a>
