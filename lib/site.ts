@@ -6,7 +6,6 @@ export const navLinks = [
   { href: '/local-services', label: 'Local Services' },
   { href: '/events', label: 'Events' },
   { href: '/resources', label: 'Resources' },
-  { href: '/connect-to-god', label: 'Connect to God' },
   { href: '/quran-radio', label: 'Quran Radio' },
   { href: '/islamic-websites', label: 'Islamic Websites' },
   { href: '/daily-learning', label: 'Daily Learning' },
