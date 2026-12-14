@@ -9,7 +9,7 @@ import { focusRing, homePillSize, navLinks } from '@/lib/site'
 const topics = [
   { label: 'Find a masjid', answer: 'Search by city or masjid name. You can also use your location from the finder.', href: '/masjids', link: 'Open masjid finder' },
   { label: 'Community events', answer: 'Browse community events and open a listing for its date, location, and details.', href: '/events', link: 'Browse events' },
-  { label: 'Islamic resources', answer: 'Explore the Islamic resources available on the site.', href: '/resources', link: 'Explore resources' },
+  { label: 'Learning Library', answer: 'Browse Qur’an, hadith, and dua resources, plus videos and PDF guides. Each featured resource names its publisher.', href: '/resources', link: 'Open the Learning Library' },
   { label: 'Contact the team', answer: 'Use the contact page to reach the Connect to Masjid team.', href: '/contact', link: 'Open contact page' },
 ]
 
@@ -18,10 +18,11 @@ const availableTopics = [
   { label: 'This weekend', answer: 'Find upcoming Friday through Sunday events and filter by neighbourhood, day, or event type.', href: '/this-weekend', link: 'Open the weekend finder' },
   { label: 'Friday prayer times', answer: 'Compare published Jumu’ah times and plan your visit.', href: '/visit-planner', link: 'Find Friday prayer times' },
   { label: 'Quiz certificate', answer: 'Complete the daily and weekly quizzes to print or save your certificate.', href: '/weekly-quiz#quiz-certificate', link: 'Open quiz certificates' },
+  { label: 'Today’s lesson', answer: 'Take five minutes to read a Qur’an verse, a hadith, and a dua, then try the reflection and one small action.', href: '/daily-learning', link: 'Read today’s lesson' },
   ...topics.slice(2),
 ].filter(topic => topic.href !== '/events' || navLinks.some(link => link.href === '/events'))
 
-const greeting = 'Assalamu alaikum! I can help you find pages, prayer times, events, and learning resources on Masjid Link. What are you looking for?'
+const greeting = 'Assalamu alaikum! I can help you find pages, prayer times, events, and learning resources on Masjid Link. What would you like to explore today?'
 const farewell = 'Thank you for visiting Connect to Masjid. Allah hafiz!'
 const fallback = 'I couldn’t get an answer right now. Please try again.'
 
@@ -211,6 +212,8 @@ export function SiteAssistant() {
   }
 
   function endChat() {
+    request.current?.abort()
+    request.current = null
     stopDictation()
     stopReading()
     setVoiceStatus('')
