@@ -178,17 +178,10 @@ export function SiteAssistant() {
     try {
       audio = new AudioContext()
       await audio.resume()
-      let response = await fetch('/api/assistant/voice', {
+      const response = await fetch('/api/assistant/voice', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: message, language: scriptLanguage(message) ?? 'en', speaker: 'arif' }),
-        signal: controller.signal,
-      })
-      const naturalVoice = response.ok
-      if (!naturalVoice) response = await fetch('/api/assistant/read-aloud', {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-        body: message,
         signal: controller.signal,
       })
       if (!response.ok) throw new Error('Read aloud unavailable')
@@ -203,7 +196,7 @@ export function SiteAssistant() {
         setVoiceStatus('')
       }
       source.start()
-      setVoiceStatus(naturalVoice ? 'Playing AI-generated audio.' : 'Playing basic backup voice.')
+      setVoiceStatus('Playing AI-generated audio.')
     } catch {
       if (stopPlayback.current !== cancel) return
       stopReading()
