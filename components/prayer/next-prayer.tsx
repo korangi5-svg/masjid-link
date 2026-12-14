@@ -59,7 +59,7 @@ export function NextPrayerBar({
             Next prayer{place ? ` · ${place}` : ''}
           </span>
           <span className={cn('block text-lg font-bold', dark ? 'text-white' : 'text-navy')}>
-            {next.label} at {next.time}{' '}
+            {next.key === 'asr' && times.asrHanafi ? 'Asr (Shafi‘i)' : next.label} at {next.time}{' '}
             <span className={cn('font-semibold', dark ? 'text-mint' : 'text-teal-dark')}>{formatCountdown(next.minutesUntil)}</span>
           </span>
         </span>
@@ -83,8 +83,9 @@ export function NextPrayerBar({
                     : 'text-muted-foreground',
               )}
             >
-              <span className="block font-semibold">{label}</span>
+              <span className="block font-semibold">{key === 'asr' && times.asrHanafi ? 'Asr (Shafi‘i)' : label}</span>
               <span className="block tabular-nums">{times[key]}</span>
+              {key === 'asr' && times.asrHanafi && <span className="block whitespace-nowrap tabular-nums">Hanafi {times.asrHanafi}</span>}
             </li>
           )
         })}

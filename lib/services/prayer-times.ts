@@ -25,7 +25,11 @@ export async function getPrayerTimes(lat: number, lng: number): Promise<PrayerTi
   return cacheGetOrSet(key, PRAYER_TTL_MS, async () => {
     const timestamp = Math.floor(Date.now() / 1000)
     const url = `https://api.aladhan.com/v1/timings/${timestamp}?latitude=${lat}&longitude=${lng}&method=2`
-    const body = await fetchJson<AladhanResponse>(url, { timeoutMs: 8000 })
+    const [body, hanafi] = await Promise.all([
+      fetchJson<AladhanResponse>(`${url}&school=0`, { timeoutMs: 8000 }),
+      fetchJson<AladhanResponse>(`${url}&school=1`, { timeoutMs: 8000 }).catch(() => null),
+    ])
+    const hanafiAsr = hanafi?.data?.timings?.Asr
     const t = body.data?.timings
     if (!t?.Fajr || !t.Dhuhr || !t.Asr || !t.Maghrib || !t.Isha) {
       throw new Error('Incomplete prayer times')
@@ -35,6 +39,7 @@ export async function getPrayerTimes(lat: number, lng: number): Promise<PrayerTi
       fajr: to12h(t.Fajr),
       dhuhr: to12h(t.Dhuhr),
       asr: to12h(t.Asr),
+      asrHanafi: hanafiAsr ? to12h(hanafiAsr) : undefined,
       maghrib: to12h(t.Maghrib),
       isha: to12h(t.Isha),
       jumuah: JUMUAH_UNKNOWN,

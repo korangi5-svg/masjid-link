@@ -3,6 +3,7 @@ export interface PrayerTimes {
   fajr: string
   dhuhr: string
   asr: string
+  asrHanafi?: string
   maghrib: string
   isha: string
   jumuah: string

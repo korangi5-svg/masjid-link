@@ -5,7 +5,7 @@ import { formatCountdown, getNextPrayer, hasRealTime } from '@/lib/prayer'
 import { cn } from '@/lib/utils'
 import type { PrayerTimes } from '@/lib/types'
 
-const rows: { key: Exclude<keyof PrayerTimes, 'timezone'>; label: string }[] = [
+const rows: { key: Exclude<keyof PrayerTimes, 'timezone' | 'date' | 'asrHanafi'>; label: string }[] = [
   { key: 'fajr', label: 'Fajr' },
   { key: 'dhuhr', label: 'Dhuhr' },
   { key: 'asr', label: 'Asr' },
@@ -41,7 +41,7 @@ export function PrayerTimesTable({ times }: { times: PrayerTimes }) {
             return (
               <tr key={r.key} aria-current={isNext ? 'time' : undefined} className={cn(isNext && 'bg-accent', r.key === 'jumuah' && 'bg-surface')}>
                 <th scope="row" className="px-6 py-3.5 text-left font-medium text-navy">
-                  {r.label}
+                  {r.key === 'asr' && times.asrHanafi ? 'Asr (Shafi‘i)' : r.label}
                   {isNext ? (
                     <span className="ml-2 rounded-full bg-navy px-2 py-0.5 text-xs font-semibold text-white">
                       Next · {formatCountdown(next.minutesUntil)}
@@ -55,6 +55,7 @@ export function PrayerTimesTable({ times }: { times: PrayerTimes }) {
                   )}
                 >
                   {times[r.key]}
+                  {r.key === 'asr' && times.asrHanafi && <span className="block text-xs">Hanafi · {times.asrHanafi}</span>}
                 </td>
               </tr>
             )
