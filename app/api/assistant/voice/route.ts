@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     const response = await fetch('https://api.openai.com/v1/audio/speech', {
       method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, signal,
       body: JSON.stringify({ model: 'gpt-4o-mini-tts', voice: isArif ? 'cedar' : 'alloy', input: text,
-        instructions: `Read naturally in language ${language}. Preserve Islamic pronunciation and do not translate.${isArif ? ' Use a warm, conversational adult male delivery with natural pacing and clear pronunciation.' : ''}` }),
+        instructions: `Read naturally in language ${language}. Preserve Islamic pronunciation and do not translate.${isArif ? ' Speak as a warm, articulate adult man helping a visitor one-on-one. Use an unhurried conversational pace, natural inflection, and brief pauses between sentences and list items. Clearly pronounce names, numbers, and times. Say the opening greeting gently. Keep the delivery relaxed and avoid a flat or announcer-like tone.' : ''}` }),
     })
     if (!response.ok || !response.body) {
       const data = await response.json().catch(() => null)

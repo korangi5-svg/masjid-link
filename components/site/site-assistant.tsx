@@ -44,6 +44,14 @@ type SpeechWindow = Window & {
 type Reply = { message: string; details?: string[]; links?: { href: string; label: string }[]; context?: unknown }
 type Exchange = { question: string; reply?: Reply }
 
+function spokenReply(reply: Reply) {
+  return [reply.message, ...(reply.details ?? [])]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => /[.!?。！？]$/.test(part) ? part : `${part}.`)
+    .join('\n')
+}
+
 export function SiteAssistant() {
   const [open, setOpen] = useState(false)
   const [ended, setEnded] = useState(false)
@@ -155,7 +163,7 @@ export function SiteAssistant() {
 
     stopDictation()
     const latest = history[history.length - 1]
-    const message = replyText ?? (ended ? farewell : latest ? latest.reply ? [latest.reply.message, ...(latest.reply.details ?? [])].join('. ') : '' : greeting)
+    const message = replyText ?? (ended ? farewell : latest ? latest.reply ? spokenReply(latest.reply) : '' : greeting)
     if (!message) return
     const controller = new AbortController()
     let audio: AudioContext | undefined
@@ -176,7 +184,8 @@ export function SiteAssistant() {
         body: JSON.stringify({ text: message, language: scriptLanguage(message) ?? 'en', speaker: 'arif' }),
         signal: controller.signal,
       })
-      if (!response.ok) response = await fetch('/api/assistant/read-aloud', {
+      const naturalVoice = response.ok
+      if (!naturalVoice) response = await fetch('/api/assistant/read-aloud', {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         body: message,
@@ -194,7 +203,7 @@ export function SiteAssistant() {
         setVoiceStatus('')
       }
       source.start()
-      setVoiceStatus('Playing AI-generated audio.')
+      setVoiceStatus(naturalVoice ? 'Playing AI-generated audio.' : 'Playing basic backup voice.')
     } catch {
       if (stopPlayback.current !== cancel) return
       stopReading()
@@ -269,7 +278,7 @@ export function SiteAssistant() {
       if (request.current === controller) {
         request.current = null
         setHistory((current) => current.map((exchange) => exchange.reply ? exchange : { ...exchange, reply }))
-        if (autoReadEnabled.current && chatVisible.current) void readReply([reply.message, ...(reply.details ?? [])].join('. '))
+        if (autoReadEnabled.current && chatVisible.current) void readReply(spokenReply(reply))
       }
     }
   }
