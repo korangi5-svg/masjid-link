@@ -50,6 +50,9 @@ export function SiteAssistant() {
   const [history, setHistory] = useState<Exchange[]>([])
   const [listening, setListening] = useState(false)
   const [reading, setReading] = useState(false)
+  const [autoRead, setAutoRead] = useState(true)
+  const autoReadEnabled = useRef(true)
+  const chatVisible = useRef(false)
   const greeted = useRef(false)
   const [voiceStatus, setVoiceStatus] = useState('')
   const recognition = useRef<Dictation | null>(null)
@@ -138,11 +141,11 @@ export function SiteAssistant() {
     }
   }
 
-  async function readReply() {
+  async function readReply(replyText?: string) {
     if (stopPlayback.current) {
       stopReading()
       setVoiceStatus('')
-      return
+      if (replyText === undefined) return
     }
     if (!('AudioContext' in window)) {
       setVoiceStatus('Read aloud is unavailable in this browser.')
@@ -151,7 +154,7 @@ export function SiteAssistant() {
 
     stopDictation()
     const latest = history[history.length - 1]
-    const message = ended ? farewell : latest ? latest.reply ? [latest.reply.message, ...(latest.reply.details ?? [])].join('. ') : '' : greeting
+    const message = replyText ?? (ended ? farewell : latest ? latest.reply ? [latest.reply.message, ...(latest.reply.details ?? [])].join('. ') : '' : greeting)
     if (!message) return
     const controller = new AbortController()
     let audio: AudioContext | undefined
@@ -202,6 +205,7 @@ export function SiteAssistant() {
     stopDictation()
     stopReading()
     setVoiceStatus('')
+    chatVisible.current = false
     setOpen(false)
     launcher.current?.focus()
   }
@@ -212,6 +216,7 @@ export function SiteAssistant() {
     setVoiceStatus('')
     setQuestion('')
     setEnded(true)
+    if (autoReadEnabled.current && chatVisible.current) void readReply(farewell)
   }
 
   function startChat() {
@@ -235,6 +240,7 @@ export function SiteAssistant() {
         question: value,
         reply: { message: topic.answer, links: [{ href: topic.href, label: topic.link }] },
       }])
+      if (autoReadEnabled.current && chatVisible.current) void readReply(topic.answer)
       return
     }
 
@@ -260,6 +266,7 @@ export function SiteAssistant() {
       if (request.current === controller) {
         request.current = null
         setHistory((current) => current.map((exchange) => exchange.reply ? exchange : { ...exchange, reply }))
+        if (autoReadEnabled.current && chatVisible.current) void readReply([reply.message, ...(reply.details ?? [])].join('. '))
       }
     }
   }
@@ -297,7 +304,7 @@ export function SiteAssistant() {
               <h2 id="site-assistant-title" className="text-base font-bold leading-tight">Ask Mohammad Arif Khan</h2>
               <p className="mt-1 text-sm text-white/80">Masjid Link site guide</p>
             </div>
-            <button type="button" onClick={readReply} aria-label={reading ? 'Stop reading' : 'Read latest reply aloud'} title={reading ? 'Stop reading' : 'Read latest reply aloud'} className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 hover:bg-white/15 ${focusRing}`}>
+            <button type="button" onClick={() => void readReply()} aria-label={reading ? 'Stop reading' : 'Read latest reply aloud'} title={reading ? 'Stop reading' : 'Read latest reply aloud'} className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 hover:bg-white/15 ${focusRing}`}>
               {reading ? <Square aria-hidden="true" className="size-4" /> : <Volume2 aria-hidden="true" className="size-5" />}
               <span className="hidden text-xs font-semibold sm:inline">{reading ? 'Stop' : 'Read aloud'}</span>
             </button>
@@ -336,6 +343,18 @@ export function SiteAssistant() {
               <p className="rounded-2xl rounded-tl-sm border border-border bg-white px-3.5 py-3">{farewell}</p>
             )}
           </div>
+          <label className="flex items-center gap-2 px-3 pt-2 text-xs font-medium text-navy">
+            <input type="checkbox" checked={autoRead} onChange={(event) => {
+              const enabled = event.currentTarget.checked
+              autoReadEnabled.current = enabled
+              setAutoRead(enabled)
+              if (!enabled) {
+                stopReading()
+                setVoiceStatus('')
+              }
+            }} className="accent-teal-dark" />
+            Read replies automatically
+          </label>
           {(listening || voiceStatus) && (
             <p role="status" className="shrink-0 border-t border-border bg-slate-50 px-4 py-2 text-sm">
               {listening ? 'Listening… Tap the microphone again to stop.' : voiceStatus}
@@ -377,6 +396,7 @@ export function SiteAssistant() {
         aria-controls={open ? 'site-assistant' : undefined}
         onClick={() => {
           if (open) { close(); return }
+          chatVisible.current = true
           setOpen(true)
           if (!greeted.current) {
             greeted.current = true
