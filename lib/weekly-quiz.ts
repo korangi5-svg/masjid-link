@@ -243,6 +243,87 @@ const quizzes = [
         }
       }
     ]
+  },
+  {
+    "date": "2026-12-14",
+    "title": "Exploring the Quran",
+    "questions": [
+      {
+        "prompt": "What instruction begins Surah Al-Alaq?",
+        "options": [
+          "Read",
+          "Travel",
+          "Fast",
+          "Give"
+        ],
+        "answer": 0,
+        "explanation": "The opening verse instructs the Prophet to read in the name of his Lord.",
+        "source": {
+          "label": "Quran 96:1",
+          "href": "https://quran.com/96/1"
+        }
+      },
+      {
+        "prompt": "What name is commonly used for Quran 2:255?",
+        "options": [
+          "The Opening",
+          "The Throne Verse",
+          "The Verse of Light",
+          "The Night Journey"
+        ],
+        "answer": 1,
+        "explanation": "Quran 2:255 is commonly known as Ayat al-Kursi, the Throne Verse.",
+        "source": {
+          "label": "Quran 2:255",
+          "href": "https://quran.com/2/255"
+        }
+      },
+      {
+        "prompt": "According to Quran 21:30, what were all living things made from?",
+        "options": [
+          "Clay",
+          "Fire",
+          "Water",
+          "Wind"
+        ],
+        "answer": 2,
+        "explanation": "The verse states that every living thing was made from water.",
+        "source": {
+          "label": "Quran 21:30",
+          "href": "https://quran.com/21/30"
+        }
+      },
+      {
+        "prompt": "Which surah contains the verse describing a light upon light?",
+        "options": [
+          "Al-Fatihah",
+          "Al-Ikhlas",
+          "Al-Qadr",
+          "An-Nur"
+        ],
+        "answer": 3,
+        "explanation": "The verse is in Surah An-Nur, 24:35.",
+        "source": {
+          "label": "Quran 24:35",
+          "href": "https://quran.com/24/35"
+        }
+      },
+      {
+        "prompt": "According to Surah Al-Asr, which quality should people encourage alongside truth?",
+        "options": [
+          "Speed",
+          "Patience",
+          "Wealth",
+          "Silence"
+        ],
+        "answer": 1,
+        "explanation": "Surah Al-Asr describes people urging one another to truth and patience.",
+        "source": {
+          "label": "Quran 103:3",
+          "href": "https://quran.com/103/3"
+        }
+      }
+    ]
   }
 ]
 
@@ -252,7 +333,21 @@ export function getPublishedQuizzes(now = new Date()) {
   }).formatToParts(now)
   const { year, month, day } = Object.fromEntries(parts.map(part => [part.type, part.value]))
   const today = [year, month, day].join('-')
-  return quizzes.filter(quiz => quiz.date <= today).sort((a, b) => b.date.localeCompare(a.date))
+  const published = quizzes.filter(quiz => quiz.date <= today)
+  const dayMs = 86_400_000
+  const todayUtc = Date.parse(today)
+  const latestScheduled = quizzes[quizzes.length - 1]
+  const latestUtc = Date.parse(latestScheduled.date)
+  const elapsedWeeks = Math.floor((todayUtc - latestUtc) / (7 * dayMs))
+
+  // Stable Monday dates keep scoring and certificate records tied to the same quiz.
+  for (let week = 1; week <= elapsedWeeks; week++) {
+    const edition = quizzes[(week - 1) % quizzes.length]
+    const date = new Date(latestUtc + week * 7 * dayMs).toISOString().slice(0, 10)
+    published.push({ ...edition, date })
+  }
+
+  return published.reverse()
 }
 
 export function quizDateLabel(date: string) {
