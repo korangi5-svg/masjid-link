@@ -62,7 +62,6 @@ export function SiteAssistant() {
   const [autoRead, setAutoRead] = useState(true)
   const autoReadEnabled = useRef(true)
   const chatVisible = useRef(false)
-  const greeted = useRef(false)
   const [voiceStatus, setVoiceStatus] = useState('')
   const recognition = useRef<Dictation | null>(null)
   const stopPlayback = useRef<(() => void) | null>(null)
@@ -403,10 +402,7 @@ export function SiteAssistant() {
           if (open) { close(); return }
           chatVisible.current = true
           setOpen(true)
-          if (!greeted.current) {
-            greeted.current = true
-            void readReply()
-          }
+          if (autoReadEnabled.current) void readReply(greeting)
         }}
         className={`pointer-events-auto ${homePillSize} gap-3 rounded-full bg-navy px-3 text-lg font-bold text-white shadow-xl sm:text-xl transition-colors hover:bg-brand-blue ${focusRing}`}
       >
