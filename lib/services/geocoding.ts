@@ -80,14 +80,19 @@ export async function geocodeLocation(query: string): Promise<GeoPoint | null> {
     return { lat: 43.65348, lng: -79.38393, label: 'Toronto, Ontario, Canada', city: 'Toronto', province: 'Ontario', countryCode: 'CA', postalCode: '', boundaryId: TORONTO_BOUNDARY_ID }
   }
 
-  const key = 'geocode:v5:' + location.toLowerCase()
+  const key = 'geocode:v6:' + (postalCountry ?? '') + ':' + location.toLowerCase()
   return cacheGetOrSet(key, GEOCODE_TTL_MS, async () => {
+    // Resolve US ZIPs directly before trying general-purpose geocoders.
+    if (zip) {
+      const area = await geocodePostalArea(location, 'US')
+      if (area) return area
+    }
     const osm = await geocodeNominatim(location, postalCountry).catch(() => null)
     if (osm) return osm
     const photon = await geocodePhoton(location, postalCountry).catch(() => null)
     if (photon) return photon
     if (postal) return geocodePostalArea(location.slice(0, 3), 'CA')
-    return zip ? geocodePostalArea(location, 'US') : null
+    return null
   })
 }
 
