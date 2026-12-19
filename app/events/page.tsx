@@ -20,6 +20,16 @@ export default async function EventsPage() {
         description="Stay informed about prayers, classes, and gatherings happening across local masjids."
       />
       <EventList events={events} />
+      <section aria-labelledby="ist-events" className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
+        <div className="rounded-2xl border border-border bg-white p-5">
+          <h2 id="ist-events" className="text-xl font-bold text-navy">Islamic Society of Toronto</h2>
+          <p className="mt-2 text-muted-foreground">Check the latest event announcements and recurring programs at Masjid Darus Salaam in Thorncliffe Park.</p>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+            <a className="font-semibold text-teal-dark underline" href="https://www.islamicsocietyoftoronto.com/">Official announcements</a>
+            <a className="font-semibold text-teal-dark underline" href="https://www.islamicsocietyoftoronto.com/services/">Classes and recurring programs</a>
+          </div>
+        </div>
+      </section>
     </>
   )
 }
