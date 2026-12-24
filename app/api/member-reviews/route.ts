@@ -18,7 +18,11 @@ export async function GET(request:Request){
     if(u.id!==owner)q=q.eq('kind','report')
     const queue=await q.order('created_at').limit(100)
     if(queue.error)return fail()
-    return send({mine:mine.data,queue:queue.data})
+    if(u.id!==owner)return send({mine:mine.data,queue:queue.data})
+    const counts=await db.from('security_counts').select('denied')
+      .gte('hour_start',new Date(Date.now()-24*3600000).toISOString())
+    const denied=counts.error?null:counts.data.reduce((sum,row)=>sum+Number(row.denied),0)
+    return send({mine:mine.data,queue:queue.data,denied})
   }catch{return fail()}
 }
 export async function POST(request:Request){
