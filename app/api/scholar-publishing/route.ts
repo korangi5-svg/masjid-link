@@ -1,3 +1,4 @@
+import { member as verifiedMember } from '@/lib/member-guard'
 import { after, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
@@ -12,8 +13,8 @@ async function checkPublishingAccess(request: Request) {
   if (!db) return reply({ error: 'Publishing is unavailable.' }, 503)
   const token = request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]
   if (!token) return reply({ error: 'Sign in to publish.' }, 401)
-  const { data: { user } } = await db.auth.getUser(token)
-  if (!user?.email_confirmed_at || user.id !== '3f126b26-2c3f-43d5-9c7f-182fcb64f1c2') {
+  const user=await verifiedMember(request)
+  if (!user?.strong || !user.email_confirmed_at || user.id !== '3f126b26-2c3f-43d5-9c7f-182fcb64f1c2') {
     return reply({ error: 'Publishing access is limited to the site owner.' }, 403)
   }
 
