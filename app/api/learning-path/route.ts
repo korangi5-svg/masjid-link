@@ -1,3 +1,4 @@
+import { member as verifiedMember } from '@/lib/member-guard'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { completePathModule, parsePathProgress } from '@/lib/learning-path'
@@ -8,7 +9,7 @@ async function authenticate(request: Request) {
   if (!db) return { response: NextResponse.json({ error: 'Account progress is temporarily unavailable. Please try again later.' }, { status: 503 }) } as const
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
   if (!token) return { response: NextResponse.json({ error: 'Log in to save your learning path.' }, { status: 401 }) } as const
-  const result = await db.auth.getUser(token)
+  const result = {error:null,data:{user:await verifiedMember(request)}}
   if (result.error || !result.data.user) return { response: NextResponse.json({ error: 'Your session expired. Please log in again.' }, { status: 401 }) } as const
   return { db, user: result.data.user } as const
 }
