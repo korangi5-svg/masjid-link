@@ -1,7 +1,8 @@
 import { quota } from '@/lib/member-guard'
 import { after, NextResponse } from 'next/server'
 import { contactInfo } from '@/lib/site'
-import { getSupabase } from '@/lib/supabase'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import { validateEmail, validateRequired } from '@/lib/validation'
 import type { ContactMessage } from '@/lib/types'
 import { getContactPurpose } from '@/lib/contact-purposes'
@@ -72,6 +73,32 @@ function emailJsConfirmation(recipient: string) {
   })
 }
 
+function signature(value:string) {
+  const key=process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
+  if(!key)throw new Error('Contact service unavailable')
+  return createHmac('sha256',key).update('contact-form-v1:'+value).digest('base64url')
+}
+
+export async function GET(request:Request) {
+  if(request.headers.get('sec-fetch-site')==='cross-site')return failure('Open the contact form first.',403)
+  const ip=request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
+  if(!await quota('contact-form',ip,30,600))return failure('Please try again later.',429)
+  const id=randomUUID()
+  const value=id+'.'+(Date.now()+120000)
+  const proof=randomUUID()
+  const response=NextResponse.json({token:value+'.'+signature(value+':'+proof)},{headers:{'Cache-Control':'private, no-store'}})
+  response.cookies.set('contact-'+id,proof,{httpOnly:true,sameSite:'strict',secure:new URL(request.url).protocol==='https:',path:'/api/contact',maxAge:120})
+  return response
+}
+
+async function validForm(request:Request,token:unknown) {
+  if(typeof token!=='string'||!/^[0-9a-f-]{36}\.[0-9]{13}\.[A-Za-z0-9_-]{43}$/.test(token))return false
+  const [id,expires,mac]=token.split('.')
+  const proof=request.headers.get('cookie')?.split(';').map(s=>s.trim()).find(c=>c.startsWith('contact-'+id+'='))?.split('=')[1]
+  if(!proof || Number(expires)<=Date.now()||!timingSafeEqual(Buffer.from(mac),Buffer.from(signature(id+'.'+expires+':'+proof))))return false
+  return quota('contact-once',id,1,150)
+}
+
 export async function POST(request: Request) {
   const origin = request.headers.get('origin')
   if (origin !== new URL(request.url).origin) return failure('Please submit from this website.', 403)
@@ -97,6 +124,7 @@ export async function POST(request: Request) {
   } catch { return failure('Invalid message.', 400) }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return failure('Invalid message.', 400)
   const input = raw as Record<string, unknown>
+  if(!await validForm(request,input.formToken))return failure('Please enable cookies, refresh the page and submit again.',403)
   const purpose = getContactPurpose(input.purpose)
   if (!purpose) return failure('Please select a valid purpose for your message.', 400)
   const fields = ['purpose', 'name', 'email', 'subject', 'message'] as const
@@ -139,7 +167,7 @@ export async function POST(request: Request) {
       return failure(`Email delivery failed. Please email ${contactInfo.email} directly.`, 502)
     }
     try {
-      const db = getSupabase()
+      const db = getSupabaseAdmin()
       if (db) {
         const { purpose: _purpose, ...archive } = message
         const { error } = await db.from('contact_messages').insert({ ...archive, message: `Purpose: ${purpose.label}\n\n${message.message}` })
