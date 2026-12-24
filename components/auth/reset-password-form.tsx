@@ -19,6 +19,7 @@ export function ResetPasswordForm() {
   const [error, setError] = useState<string>()
   const [serverError, setServerError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [logoutFailed,setLogoutFailed]=useState(false)
   const [done, setDone] = useState(false)
 
   // The emailed link signs the user in via the URL; getSession waits for Supabase to read it.
@@ -28,7 +29,7 @@ export function ResetPasswordForm() {
       setLinkState('invalid')
       return
     }
-    void supabase.auth.getSession().then(({ data }) => setLinkState(data.session ? 'valid' : 'invalid'))
+    void supabase.auth.getUser().then(({ data }) => setLinkState(data.user ? 'valid' : 'invalid')).catch(()=>setLinkState('invalid'))
   }, [])
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -40,9 +41,15 @@ export function ResetPasswordForm() {
 
     setSubmitting(true)
     const result = await updatePassword(password)
-    setSubmitting(false)
-    if (result.ok) setDone(true)
+    if (result.ok) {
+      try {
+        const logout=await getSupabase()?.auth.signOut({scope:'global'})
+        setLogoutFailed(!logout || Boolean(logout.error))
+      } catch { setLogoutFailed(true) }
+      setDone(true)
+    }
     else setServerError(result.error ?? 'Unable to update your password.')
+    setSubmitting(false)
   }
 
   if (linkState === 'checking') {
@@ -65,12 +72,13 @@ export function ResetPasswordForm() {
     )
   }
 
+  if(done && logoutFailed)return <FormAlert tone="error">Password changed. We could not confirm sign-out on all devices. Please sign out from Account and try signing in again.</FormAlert>
   if (done) {
     return (
       <FormAlert tone="success">
-        Your password has been updated and you’re logged in.{' '}
-        <Link href="/" className={cn('rounded font-semibold underline', focusRing)}>
-          Go to the home page
+        Your password has been updated. Sign in again with your new password.{' '}
+        <Link href="/login" className={cn('rounded font-semibold underline', focusRing)}>
+          Sign in
         </Link>
         .
       </FormAlert>
