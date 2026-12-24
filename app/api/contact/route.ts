@@ -1,3 +1,4 @@
+import { quota } from '@/lib/member-guard'
 import { after, NextResponse } from 'next/server'
 import { contactInfo } from '@/lib/site'
 import { getSupabase } from '@/lib/supabase'
@@ -110,6 +111,9 @@ export async function POST(request: Request) {
   const now = Date.now()
   for (const [id, value] of attempts) if (value.until <= now) attempts.delete(id)
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
+  if (!await quota('contact', ip, 3, 600) || !await quota('recipient',message.email.toLowerCase(),3,600)) {
+    return failure('Message limit reached or service unavailable. Please try again later.',429)
+  }
   const prior = attempts.get(ip)
   if ((prior?.count || 0) >= 3 || attempts.size >= 10000) return failure('Too many messages. Please wait ten minutes before trying again.', 429)
   attempts.set(ip, { count: (prior?.count || 0) + 1, until: prior?.until || now + 600000 })
