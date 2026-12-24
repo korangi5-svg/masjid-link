@@ -1,3 +1,4 @@
+import { quota } from '@/lib/member-guard'
 import { NextResponse } from 'next/server'
 import { curatedFallback, findCuratedAnswer } from '@/lib/assistant-curated'
 import { clarifyLanguage, isLanguage, scriptLanguage, unavailable } from '@/lib/assistant-language'
@@ -125,6 +126,8 @@ function readContext(value: unknown): AssistantContext | undefined {
 }
 
 export async function POST(request: Request) {
+  const ip=request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
+  if(!await quota('assistant',ip,30,60))return Response.json({error:'Please wait a minute and try again.'},{status:429})
   const origin = request.headers.get('origin')
   if (origin && origin !== new URL(request.url).origin) {
     return NextResponse.json({ message: 'Open the assistant on Connect to Masjid.' }, { status: 403 })
