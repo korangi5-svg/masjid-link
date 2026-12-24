@@ -1,5 +1,6 @@
 'use client'
 
+import { SecondFactor } from './second-factor'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
@@ -27,6 +28,16 @@ type Notice = { tone: 'success' | 'error'; text: string }
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [state, setState] = useState<AuthState>({ user: null, loading: true })
+  const [challenge,setChallenge]=useState<string>()
+  function sync(session: import('@supabase/supabase-js').Session | null){
+    const factor=session?.user.factors?.find(f=>f.factor_type==='totp' && f.status==='verified')
+    let strong=false
+    if(factor && session){
+      try {strong=JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aal==='aal2'} catch {}
+    }
+    setChallenge(strong?undefined:factor?.id)
+    setState({user:session?.user??null,loading:false})
+  }
   const [notice, setNotice] = useState<Notice | null>(null)
   const audio = useRef<HTMLAudioElement>(null)
   const [showRecitation, setShowRecitation] = useState(false)
@@ -60,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     void supabase.auth.getSession().then(({ data }) => {
-      setState({ user: data.session?.user ?? null, loading: false })
+      sync(data.session)
       if (data.session && linkParams.get('type') === 'signup') {
         setNotice({ tone: 'success', text: 'Your email is confirmed and you’re now logged in. Welcome!' })
         router.replace('/dashboard')
@@ -68,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      setState({ user: session?.user ?? null, loading: false })
+      sync(session)
       if (event === 'SIGNED_OUT') dismissRecitation()
       // A reset link that lands anywhere else still needs the new-password form.
       if (event === 'PASSWORD_RECOVERY' && window.location.pathname !== '/reset-password') {
@@ -78,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe()
   }, [router])
 
+  if(challenge)return <SecondFactor key={challenge} factor={challenge} challenge/>
   return (
     <AuthContext.Provider value={state}>
       {notice ? <AuthNotice notice={notice} onDismiss={() => setNotice(null)} /> : null}
