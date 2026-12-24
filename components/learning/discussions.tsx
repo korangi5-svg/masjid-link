@@ -6,7 +6,7 @@ import { useAuth } from '@/components/auth/auth-provider'
 import { getSupabase } from '@/lib/supabase'
 import { inputClass, primaryButton, secondaryButton } from '@/lib/site'
 
-type Post = { id: string; parent_id: string | null; body: string; created_at: string; status?: string; revision?: number; appealed?: boolean; review_note?: string; context?: { body: string; status: string } | null; moderation?: { flags: string[]; reason: string; source: string } }
+type Post = { mine?: boolean; id: string; parent_id: string | null; body: string; created_at: string; status?: string; revision?: number; appealed?: boolean; review_note?: string; context?: { body: string; status: string } | null; moderation?: { flags: string[]; reason: string; source: string } }
 async function api(query: string, body?: unknown) {
   const session = await getSupabase()?.auth.getSession()
   const token = session?.data.session?.access_token
@@ -45,6 +45,11 @@ export function Discussions({ review = false }: { review?: boolean }) {
     try {
       const result = await api('', payload)
       if (generation.current !== current) return
+      if(payload.action==='block'||payload.action==='report'){
+        if(payload.action==='block'){setThread(null);setRefresh(v=>v+1)}
+        else setNotice('Report sent for moderator review.')
+        return
+      }
       if (payload.action === 'post') {
         setBody('')
         const status = result.post?.status || result.status
@@ -87,6 +92,10 @@ export function Discussions({ review = false }: { review?: boolean }) {
       <ul className="space-y-5">{posts.map(post => <li key={post.id}><article className="rounded-2xl border border-border p-6">
         <p className="text-sm text-muted-foreground">Community member · {new Date(post.created_at).toLocaleString()}{post.status && ` · ${post.status}`}{post.appealed && ' · Appeal requested'}{post.parent_id && ' · Reply'}</p>
         <p className="mt-3 whitespace-pre-wrap break-words leading-relaxed">{post.body}</p>
+        {user && view==='public' && !post.mine && <div className="my-3 flex gap-4 text-sm">
+          <button disabled={busy} className="underline" onClick={()=>{if(confirm('Send this post to moderators?'))void mutate({action:'report',id:post.id})}}>Report post</button>
+          <button disabled={busy} className="underline" onClick={()=>{if(confirm('Hide posts by this author? You can clear blocks in Account.'))void mutate({action:'block',id:post.id})}}>Block author</button>
+        </div>
         {post.moderation && <p className="mt-3 text-sm text-muted-foreground">{post.moderation.reason}{post.moderation.flags.length ? ` · Flags: ${post.moderation.flags.join(', ')}` : ''}</p>}
         {post.review_note && <p className="mt-3 text-sm"><strong>Moderator:</strong> {post.review_note}</p>}
         {review && post.context && <blockquote className="mt-4 rounded-xl bg-surface p-4"><p className="text-sm font-semibold">Replying to a {post.context.status} discussion</p><p className="mt-2 whitespace-pre-wrap break-words">{post.context.body}</p></blockquote>}
