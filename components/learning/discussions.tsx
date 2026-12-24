@@ -95,7 +95,7 @@ export function Discussions({ review = false }: { review?: boolean }) {
         {user && view==='public' && !post.mine && <div className="my-3 flex gap-4 text-sm">
           <button disabled={busy} className="underline" onClick={()=>{if(confirm('Send this post to moderators?'))void mutate({action:'report',id:post.id})}}>Report post</button>
           <button disabled={busy} className="underline" onClick={()=>{if(confirm('Hide posts by this author? You can clear blocks in Account.'))void mutate({action:'block',id:post.id})}}>Block author</button>
-        </div>
+        </div>}
         {post.moderation && <p className="mt-3 text-sm text-muted-foreground">{post.moderation.reason}{post.moderation.flags.length ? ` · Flags: ${post.moderation.flags.join(', ')}` : ''}</p>}
         {post.review_note && <p className="mt-3 text-sm"><strong>Moderator:</strong> {post.review_note}</p>}
         {review && post.context && <blockquote className="mt-4 rounded-xl bg-surface p-4"><p className="text-sm font-semibold">Replying to a {post.context.status} discussion</p><p className="mt-2 whitespace-pre-wrap break-words">{post.context.body}</p></blockquote>}
