@@ -1,3 +1,4 @@
+import { quota } from '@/lib/member-guard'
 import { NextResponse } from 'next/server'
 import { isLanguage } from '@/lib/assistant-language'
 import { allowAssistantRequest } from '@/lib/services/assistant-limit'
@@ -10,6 +11,8 @@ function failure(status: number) {
 }
 
 export async function POST(request: Request) {
+  const ip=request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
+  if(!await quota('assistant/voice',ip,30,60))return Response.json({error:'Please wait a minute and try again.'},{status:429})
   const origin = request.headers.get('origin')
   if (origin && origin !== new URL(request.url).origin) return failure(403)
   const key = process.env.OPENAI_API_KEY
