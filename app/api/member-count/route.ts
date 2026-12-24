@@ -1,3 +1,4 @@
+import { member as verifiedMember } from '@/lib/member-guard'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
@@ -11,8 +12,8 @@ export async function GET(request: Request) {
   const db = getSupabaseAdmin()
   if (!db) return new NextResponse(null, { status: 503, headers })
 
-  const { data: { user }, error: authError } = await db.auth.getUser(token)
-  if (authError || !user) return new NextResponse(null, { status: 401, headers })
+  const user=await verifiedMember(request)
+  if (!user?.strong) return new NextResponse(null, { status: 401, headers })
   if (user.id !== ownerId) return new NextResponse(null, { status: 403, headers })
 
   const { data, error } = await db.auth.admin.listUsers({ page: 1, perPage: 1 })
