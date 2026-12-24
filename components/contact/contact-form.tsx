@@ -1,6 +1,7 @@
 'use client'
 
-import { useId, useRef, useState, type FormEvent } from 'react'
+import Script from 'next/script'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Check, ChevronDown, LoaderCircle, MessageCircle, Send } from 'lucide-react'
 import { FormAlert, TextAreaField, TextField } from '@/components/forms/form-field'
 import { submitContactMessage } from '@/lib/services/contact'
@@ -27,6 +28,22 @@ export function ContactForm() {
   const purposeRef = useRef<HTMLSelectElement>(null)
   const [values, setValues] = useState<ContactMessage>(empty)
   const [errors, setErrors] = useState<FieldErrors<Field>>({})
+  const siteKey=process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  const container=useRef<HTMLDivElement>(null)
+  const [loaded,setLoaded]=useState(false)
+  const [attempt,setAttempt]=useState(0)
+  const [captcha,setCaptcha]=useState('')
+  const [unavailable,setUnavailable]=useState(false)
+  useEffect(()=>{
+    if(!siteKey||!loaded||!container.current)return
+    const widget=(window as any).turnstile
+    const id=widget.render(container.current,{sitekey:siteKey,action:'contact',size:'flexible',
+      callback:(token:string)=>{setCaptcha(token);setUnavailable(false)},
+      'expired-callback':()=>setCaptcha(''),
+      'error-callback':()=>{setCaptcha('');setUnavailable(true)}
+    })
+    return ()=>widget.remove(id)
+  },[loaded,siteKey,attempt])
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
   const [serverError, setServerError] = useState('')
   const selectedPurpose = getContactPurpose(values.purpose)
@@ -52,9 +69,11 @@ export function ContactForm() {
       return
     }
 
+    if(siteKey&&!captcha){setStatus('error');setServerError('Please complete the security check.');return}
     setStatus('submitting')
     const trimmed = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim()])) as ContactMessage
-    const result = await submitContactMessage(trimmed)
+    const result = await submitContactMessage(trimmed,captcha)
+    setCaptcha(''); setAttempt(n=>n+1)
     if (result.ok) {
       setStatus('success')
       setValues(empty)
@@ -100,6 +119,11 @@ export function ContactForm() {
 
       <div className="flex flex-col gap-4 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-xs text-muted-foreground" aria-live="polite">{completed} of 5 fields completed</p>
+      {siteKey&&<>
+        <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" onReady={()=>setLoaded(true)} onError={()=>setUnavailable(true)}/>
+        <div ref={container}/>
+        {unavailable&&<p role="alert">Security check unavailable. Reload the page or use the email address listed here.</p>}
+      </>}
       <button type="submit" disabled={status === 'submitting'} className={`${primaryButton} self-start shadow-md transition-transform hover:-translate-y-0.5 motion-reduce:transform-none sm:self-auto`}>
         {status === 'submitting' ? (
           <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
