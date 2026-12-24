@@ -14,7 +14,7 @@ async function request(body?:unknown){
   return data
 }
 export function MemberReviews(){
-  const [data,setData]=useState<{mine:Item[];queue?:Item[]}>()
+  const [data,setData]=useState<{mine:Item[];queue?:Item[];denied?:number|null}>()
   const [note,setNote]=useState('')
   const [busy,setBusy]=useState(false)
   useEffect(()=>{let active=true;request().then(d=>{if(active)setData(d)}).catch(()=>{if(active)setNote('Unable to load requests.')});return()=>{active=false}},[])
@@ -26,6 +26,14 @@ export function MemberReviews(){
     finally{setBusy(false)}
   }
   return <div className="space-y-4 break-words">
+    {data?.denied!==undefined&&<aside className="rounded-lg border p-4">
+      <h3 className="font-bold">Security activity · last 24 hourly buckets</h3>
+      {data.denied===null?<p role="alert">Counters unavailable. Check the database connection.</p>:<>
+        <p>Requests over the usage limits: {data.denied}</p>
+        {data.denied>=25&&<p role="alert" className="font-bold">Elevated activity. Review traffic and errors in Vercel before changing limits.</p>}
+      </>}
+      <p>Reload this page to refresh the totals.</p>
+    </aside>}
     <p>Request a review using a public source. Do not include personal documents or private links. Approval records a decision. Publishing and ownership changes require a separate action.</p>
     <form className="space-y-3" onSubmit={e=>{e.preventDefault();void submit({...Object.fromEntries(new FormData(e.currentTarget)),action:'request'})}}>
       <label className="block">Request type<select className={inputClass} name="kind">{['Masjid','Imam','Scholar','Event','Donation','Resource','Announcement','Prayer','Transfer'].map(k=><option key={k} value={k.toLowerCase()}>{k}</option>)}</select></label>
