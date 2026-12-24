@@ -1,3 +1,4 @@
+import { member as verifiedMember } from '@/lib/member-guard'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { interestLabel, type Interest } from '@/lib/interests'
@@ -22,8 +23,8 @@ export async function GET(request: Request) {
   if (!db) return NextResponse.json({ error: 'Search intelligence is unavailable.' }, { status: 503 })
   const token = request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]
   if (!token) return NextResponse.json({ error: 'Sign in with the owner account.' }, { status: 401 })
-  const { data } = await db.auth.getUser(token)
-  if (data.user?.id !== ownerId || !data.user.email_confirmed_at) {
+  const data={user:await verifiedMember(request)}
+  if (!data.user?.strong || data.user.id !== ownerId || !data.user.email_confirmed_at) {
     return NextResponse.json({ error: 'Owner access is required.' }, { status: 403 })
   }
 
