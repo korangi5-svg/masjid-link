@@ -40,6 +40,11 @@ export function ContactForm() {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (new FormData(e.currentTarget).get('contact_extra_field')) {
+      setStatus('error')
+      setServerError('Please clear autofill and try again.')
+      return
+    }
     const nextErrors = validate(values)
     setErrors(nextErrors)
     if (hasErrors(nextErrors)) {
@@ -61,6 +66,7 @@ export function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+      <input hidden aria-hidden="true" tabIndex={-1} autoComplete="off" name="contact_extra_field" />
       <div className="flex items-center gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-navy text-white shadow-sm"><MessageCircle className="size-5" aria-hidden="true" /></span>
         <div><h2 className="text-xl font-bold text-navy">Send a message</h2><p className="mt-1 text-sm text-muted-foreground">A question, an idea, a new connection. Start here.</p></div>
