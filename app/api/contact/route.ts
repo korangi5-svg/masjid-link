@@ -125,6 +125,20 @@ export async function POST(request: Request) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return failure('Invalid message.', 400)
   const input = raw as Record<string, unknown>
   if(!await validForm(request,input.formToken))return failure('Please enable cookies, refresh the page and submit again.',403)
+  const secret=process.env.TURNSTILE_SECRET_KEY
+  if(secret||process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY){
+    if(!secret||!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)return failure('Security check unavailable.',503)
+    if(typeof input.captcha!=='string'||!input.captcha||input.captcha.length>2048)return failure('Complete the security check.',403)
+    try{
+      const result=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{
+        method:'POST',body:new URLSearchParams({secret,response:input.captcha}),signal:AbortSignal.timeout(8000)
+      })
+      if(!result.ok)return failure('Security service unavailable.',503)
+      const verdict=await result.json()
+      if(verdict.success!==true||verdict.action!=='contact'||verdict.hostname!==new URL(request.url).hostname)
+        return failure('Repeat the security check.',403)
+    }catch{return failure('Security service unavailable. Please try again.',503)}
+  }
   const purpose = getContactPurpose(input.purpose)
   if (!purpose) return failure('Please select a valid purpose for your message.', 400)
   const fields = ['purpose', 'name', 'email', 'subject', 'message'] as const
