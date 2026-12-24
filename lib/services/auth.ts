@@ -7,10 +7,8 @@ const NOT_CONFIGURED = 'Accounts are not available yet. They will be enabled onc
 
 function toMessage(error: AuthError | null) {
   const messages: Record<string, string> = {
-    invalid_credentials: 'Incorrect email or password.',
-    email_not_confirmed: 'Please confirm your email first — check your inbox for the link.',
-    user_already_exists: 'An account with this email already exists.',
-    email_exists: 'An account with this email already exists.',
+    invalid_credentials: 'Unable to sign in. Check your credentials and confirm your email.',
+    email_not_confirmed: 'Unable to sign in. Check your credentials and confirm your email.',
     weak_password: 'Please choose a stronger password.',
     same_password: 'Your new password must be different from the old one.',
     over_request_rate_limit: 'Too many attempts. Please try again later.',
@@ -58,6 +56,9 @@ export async function signUp({ fullName, email, password, location, interests }:
       emailRedirectTo: `${authEmailOrigin()}/`,
     },
   })
+  if (error?.code === 'user_already_exists' || error?.code === 'email_exists') {
+    return { ok: true, data: { needsConfirmation: true } }
+  }
   if (error) return { ok: false, error: toMessage(error) }
   return { ok: true, data: { needsConfirmation: !data.session } }
 }
@@ -70,7 +71,12 @@ export async function resendSignupConfirmation(email: string): Promise<ServiceRe
     email,
     options: { emailRedirectTo: `${authEmailOrigin()}/` },
   })
-  return error ? { ok: false, error: toMessage(error) } : { ok: true }
+  return emailRequestResult(error)
+}
+
+function emailRequestResult(error: AuthError | null): ServiceResult {
+  if (!error || ['user_not_found', 'email_not_confirmed', 'email_exists', 'over_email_send_rate_limit'].includes(error.code ?? '')) return { ok: true }
+  return { ok: false, error: 'Unable to process this request. Please try again later.' }
 }
 
 export async function requestPasswordReset(email: string): Promise<ServiceResult> {
@@ -79,7 +85,7 @@ export async function requestPasswordReset(email: string): Promise<ServiceResult
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${authEmailOrigin()}/reset-password`,
   })
-  return error ? { ok: false, error: toMessage(error) } : { ok: true }
+  return emailRequestResult(error)
 }
 
 export async function updatePassword(password: string): Promise<ServiceResult> {
