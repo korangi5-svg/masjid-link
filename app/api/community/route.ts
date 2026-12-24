@@ -1,3 +1,4 @@
+import { member as verifiedMember } from '@/lib/member-guard'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { emptyMatchingPreferences, matchingPreferences, recommendGroups, type CommunityGroup } from '@/lib/community-matching'
@@ -8,8 +9,7 @@ const json = (data: unknown) => NextResponse.json(data, { headers: { 'Cache-Cont
 async function identify(request: Request, db: NonNullable<ReturnType<typeof getSupabaseAdmin>>) {
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
   if (!token) return null
-  const result = await db.auth.getUser(token)
-  return result.error ? null : result.data.user
+  return verifiedMember(request)
 }
 async function directory(db: NonNullable<ReturnType<typeof getSupabaseAdmin>>) {
   const result = await db.from('community_groups').select('id,details').eq('active', true).order('id').limit(200)
