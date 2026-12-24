@@ -1,5 +1,7 @@
 'use client'
 
+import { SecondFactor } from './second-factor'
+import { MemberReviews } from './member-reviews'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
@@ -60,6 +62,12 @@ export function AccountPage() {
       <Section title="Your learning interests">
         <p className="mb-4 text-sm text-muted-foreground">Choose topics to personalize your learning feed. Manage activity personalization and scholar follows from your dashboard.</p>
         <div className="flex flex-wrap gap-3"><Link href="/onboarding" className={secondaryButton}>Edit interests</Link><Link href="/dashboard" className={primaryButton}>My dashboard</Link></div>
+      </Section>
+      <Section title="Two-step verification">
+        <SecondFactor key={user.id} factor={user.factors?.find(f=>f.factor_type==='totp'&&f.status==='verified')?.id}/>
+      </Section>
+      <Section title="Community verification and safety">
+        <MemberReviews key={user.id}/>
       </Section>
       <Section title="Change password">
         <PasswordForm />
