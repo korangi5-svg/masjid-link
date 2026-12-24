@@ -1,4 +1,4 @@
-import { quota, notifySecurity } from '@/lib/member-guard'
+import { quota } from '@/lib/member-guard'
 import { after, NextResponse } from 'next/server'
 import { contactInfo } from '@/lib/site'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
@@ -83,7 +83,6 @@ export async function GET(request:Request) {
   if(request.headers.get('sec-fetch-site')==='cross-site')return failure('Open the contact form first.',403)
   const ip=request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
   if(!await quota('contact-form',ip,30,600))return failure('Please try again later.',429)
-  if(process.env.SECURITY_DELIVERY_CHECK==='enabled')after(()=>notifySecurity(true))
   const id=randomUUID()
   const value=id+'.'+(Date.now()+120000)
   const proof=randomUUID()
