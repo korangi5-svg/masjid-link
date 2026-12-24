@@ -73,14 +73,26 @@ function emailJsConfirmation(recipient: string) {
 
 export async function POST(request: Request) {
   const origin = request.headers.get('origin')
-  if (origin && origin !== new URL(request.url).origin) return failure('Please submit from this website.', 403)
-  if (!request.headers.get('content-type')?.includes('application/json')) return failure('Invalid request format.', 415)
+  if (origin !== new URL(request.url).origin) return failure('Please submit from this website.', 403)
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return failure('Invalid request format.', 415)
   if (Number(request.headers.get('content-length') || 0) > 24000) return failure('Message is too large.', 413)
   let raw: unknown
   try {
-    const text = await request.text()
-    if (text.length > 24000) return failure('Message is too large.', 413)
-    raw = JSON.parse(text)
+    const reader = request.body?.getReader()
+    if (!reader) return failure('Invalid message.', 400)
+    const buffer = new Uint8Array(24000)
+    let length = 0
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (length + value.byteLength > buffer.length) {
+        void reader.cancel().catch(() => {})
+        return failure('Message is too large.', 413)
+      }
+      buffer.set(value, length)
+      length += value.byteLength
+    }
+    raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, length)))
   } catch { return failure('Invalid message.', 400) }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return failure('Invalid message.', 400)
   const input = raw as Record<string, unknown>
