@@ -1,3 +1,4 @@
+import { member as verifiedMember } from '@/lib/member-guard'
 import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
@@ -11,15 +12,14 @@ const attempts=new Map<string,{count:number;until:number}>()
 async function identify(request:Request,db:NonNullable<ReturnType<typeof getSupabaseAdmin>>) {
   const token=request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
   if(!token)return null
-  const result=await db.auth.getUser(token)
-  return result.error ? null : result.data.user
+  return verifiedMember(request)
 }
 const reviewer=(user:Parameters<typeof isQuestionReviewer>[0])=>isQuestionReviewer(user,process.env.QA_REVIEWER_EMAILS||contactInfo.email)
 export async function GET(request:Request) {
   try {
     const db=getSupabaseAdmin(), user=db?await identify(request,db):null
     if(new URL(request.url).searchParams.get('review')==='1') {
-      if(!user||!reviewer(user))return fail('Reviewer access is required.',403)
+      if(!user?.strong||!reviewer(user))return fail('Reviewer access is required.',403)
       const result=await db!.from('contact_messages').select('id,message,created_at').eq('subject','QA:pending').order('created_at',{ascending:true}).limit(100)
       if(result.error)return fail('The review queue is unavailable. Please try again.',503)
       return NextResponse.json({tickets:(result.data||[]).flatMap(row=>{const ticket=parseTicket(row.message);return ticket?[{id:row.id,createdAt:row.created_at,...ticket}]:[]})},{headers:{'Cache-Control':'private, no-store'}})
@@ -31,7 +31,7 @@ export async function GET(request:Request) {
       if(result.error)return fail('Could not load your questions. Please try again.',503)
       tickets=(result.data||[]).flatMap(row=>{const ticket=parseTicket(row.message);return ticket?.ownerId===user.id?[{id:row.id,createdAt:row.created_at,...ticket}]:[]})
     }
-    return NextResponse.json({answers:kb.items,queueAvailable:kb.available,tickets,reviewer:Boolean(user&&reviewer(user))},{headers:{'Cache-Control':'private, no-store'}})
+    return NextResponse.json({answers:kb.items,queueAvailable:kb.available,tickets,reviewer:Boolean(user?.strong&&reviewer(user))},{headers:{'Cache-Control':'private, no-store'}})
   }catch{return fail('Question service is temporarily unavailable.',503)}
 }
 export async function POST(request:Request) {
@@ -45,7 +45,7 @@ export async function POST(request:Request) {
     const db=getSupabaseAdmin(),user=db?await identify(request,db):null
     if(request.headers.has('authorization')&&!user)return fail('Your session expired. Please log in again.',401)
     if(input.action==='answer') {
-      if(!user||!reviewer(user))return fail('Reviewer access is required.',403)
+      if(!user?.strong||!reviewer(user))return fail('Reviewer access is required.',403)
       if(typeof input.id!=='string'||!/^[a-f0-9-]{36}$/i.test(input.id)||typeof input.answer!=='string'||input.answer.trim().length<20||input.answer.length>2000||!questionCategories.includes(input.category as never))return fail('Enter an answer of 20–2000 characters and a valid category.',400)
       const sources=Array.isArray(input.sources)?input.sources:[]
       if(sources.length>3||sources.some(source=>!source||typeof source.label!=='string'||source.label.length>100||typeof source.href!=='string'||source.href.length>300||!(/^(https:\/\/[^\s]+|\/(?!\/)[^\s]*)$/.test(source.href))))return fail('Use up to three HTTPS or site-relative source links.',400)
