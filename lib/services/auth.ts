@@ -75,7 +75,10 @@ export async function resendSignupConfirmation(email: string): Promise<ServiceRe
 }
 
 function emailRequestResult(error: AuthError | null): ServiceResult {
-  if (!error || ['user_not_found', 'email_not_confirmed', 'email_exists', 'over_email_send_rate_limit'].includes(error.code ?? '')) return { ok: true }
+  if (error?.status === 429 || error?.code === 'over_email_send_rate_limit' || error?.code === 'over_request_rate_limit') {
+    return { ok: false, error: 'The email limit has been reached. Check your inbox and junk folder for an earlier link. If you still need one, try again in an hour.' }
+  }
+  if (!error || ['user_not_found', 'email_not_confirmed', 'email_exists'].includes(error.code ?? '')) return { ok: true }
   return { ok: false, error: 'Unable to process this request. Please try again later.' }
 }
 
