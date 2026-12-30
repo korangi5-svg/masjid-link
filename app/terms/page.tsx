@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Terms of Service' }
 export default function PolicyPage() {
   return (
     <>
-      <PageHeader title="Terms of Service" description="Connect to Masjid" />
+      <PageHeader eyebrow="Site information" title="Terms of Service" description="Connect to Masjid" />
       <div className="mx-auto max-w-3xl space-y-8 px-4 py-12 sm:px-6">
         <section>
           <h2 className="text-xl font-semibold text-navy">Using Connect to Masjid</h2>
