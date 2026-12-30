@@ -80,6 +80,10 @@ export function Footer() {
         <p className="mx-auto max-w-7xl px-4 py-6 text-center text-xs text-white/60 sm:px-6 lg:px-8">
           © 2026 Connect to Masjid. All rights reserved.
           <VisitorCounter />
+          <span className="mt-3 flex flex-wrap justify-center gap-4">
+            <Link href="/privacy" className={linkClass}>Privacy Policy</Link>
+            <Link href="/terms" className={linkClass}>Terms of Service</Link>
+          </span>
         </p>
       </div>
     </footer>
