@@ -41,9 +41,15 @@ export default function AboutMePage() {
         </section>
         <section className="film" id="showreel" aria-labelledby="film-title"><div className="wrap section film-layout">
           <div><p className="eyebrow">Portfolio video · 20 seconds</p><h2 id="film-title">See what I build.</h2><p>A short introduction to my portfolio and the kinds of projects we can work on together.</p>
-            <details><summary>Read the video transcript</summary><p>Mohammad Arif Ul Huda Khan builds websites and AI assistants in Toronto. Connect to Masjid helps visitors find masjids, events, and resources. Connect to God gives people a place to start learning about Islam. Laptop Assistant helps open applications and find files with voice or text. Get in touch for a website, AI assistant, or workflow automation project.</p></details>
+            <details><summary>Read the video transcript</summary><p>Meet Mohammad Arif Khan, a web and AI developer. Connect to Masjid helps people find mosques and events. Connect to God helps beginners learn about Islam. Laptop Assistant opens apps and finds files by voice. Need a website or AI assistant? Contact Mohammad.</p></details>
           </div>
-          <figure><video controls playsInline preload="metadata" poster="/portfolio/showreel-poster.jpg" aria-label="Silent portfolio promotional video" aria-describedby="film-title"><source src="/portfolio/portfolio-showreel.webm" type="video/webm" /><a href="/portfolio/portfolio-showreel.webm">Download the promotional video</a></video></figure>
+          <figure>
+            <video controls playsInline preload="metadata" poster="/portfolio/showreel-poster.jpg" aria-label="Narrated portfolio promotional video" aria-describedby="film-title">
+              <source src="/portfolio/portfolio-showreel-narrated.webm" type="video/webm" />
+              <track kind="captions" src="/portfolio/portfolio-showreel-en.vtt" srcLang="en" label="English" />
+              <a href="/portfolio/portfolio-showreel-narrated.webm">Download the promotional video</a>
+            </video>
+          </figure>
         </div></section>
         <section className="wrap section" id="services" aria-labelledby="services-title">
           <div className="section-head"><h2 id="services-title">How I can help</h2><p>For consultants, real estate professionals, clinics, law offices, and other organizations.</p></div>
