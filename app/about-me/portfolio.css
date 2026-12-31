@@ -1,0 +1,43 @@
+.creator-portfolio{color-scheme:light;--paper:#f8f6ef;--white:#fffdfa;--ink:#142e27;--muted:#465c52;--green:#144d3d;--line:#d7ded3;--mint:#cee5d4;--gold:#f4d49a}
+  .creator-portfolio *,.creator-portfolio *::before,.creator-portfolio *::after{box-sizing:border-box}
+  .creator-portfolio{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Segoe UI",Arial,sans-serif}
+  .creator-portfolio a{color:inherit} .creator-portfolio a:focus-visible,.creator-portfolio summary:focus-visible,.creator-portfolio video:focus-visible{outline:3px solid #bd7707;outline-offset:4px}
+  .creator-portfolio h1,.creator-portfolio h2,.creator-portfolio h3,.creator-portfolio p,.creator-portfolio figure{margin:0} .creator-portfolio h1,.creator-portfolio h2{font-family:Georgia,serif;font-weight:400;line-height:1.02;letter-spacing:-.045em} .creator-portfolio h2{font-size:clamp(2.3rem,5vw,4.1rem)}
+  .creator-portfolio h3{font-size:1.3rem;line-height:1.25} .creator-portfolio img,.creator-portfolio video{display:block;width:100%}
+  .creator-portfolio .wrap{width:min(1180px,calc(100% - 48px));margin-inline:auto}
+  .creator-portfolio .site-header{border-bottom:1px solid var(--line)} .creator-portfolio .header-inner{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 0}
+  .creator-portfolio .brand{display:flex;gap:12px;align-items:center;text-decoration:none;font-weight:700;line-height:1.2}
+  .creator-portfolio .monogram{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--green);color:white;font:1rem Georgia,serif}
+  .creator-portfolio nav,.creator-portfolio .actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px} .creator-portfolio nav a,.creator-portfolio footer a{text-underline-offset:4px} .creator-portfolio nav a{font-weight:600;font-size:.91rem;text-decoration:none} .creator-portfolio nav a:hover{text-decoration:underline}
+  .creator-portfolio .hero{display:grid;grid-template-columns:1fr .95fr;align-items:center;gap:clamp(24px,5vw,70px);padding-block:clamp(42px,7vw,97px)}
+  .creator-portfolio .eyebrow{font-size:.78rem;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:var(--green);margin-bottom:15px}
+  .creator-portfolio h1{font-size:clamp(3rem,6.5vw,6.1rem);max-width:720px}
+  .creator-portfolio .intro{font-size:1.09rem;color:var(--muted);max-width:53ch;margin:24px 0}
+  .creator-portfolio .hero img{aspect-ratio:1.18;object-fit:cover;border-radius:8px}
+  .creator-portfolio .button{display:inline-flex;justify-content:center;align-items:center;gap:.4em;padding:11px 19px;border-radius:6px;font-weight:700;text-decoration:none;background:var(--green);color:white;border:1px solid transparent}
+  .creator-portfolio .button:hover{background:#0c362a}.creator-portfolio .button.secondary{background:transparent;border-color:#8a9e90;color:var(--ink)}.creator-portfolio .button.secondary:hover{background:#e1ebdf}
+  .creator-portfolio .band{background:var(--ink);color:var(--white)} .creator-portfolio .band .wrap{display:flex;flex-wrap:wrap;gap:9px 24px;align-items:center;justify-content:center;padding:17px 0}
+  .creator-portfolio .band span{font-size:.9rem;font-weight:600}.creator-portfolio .band i{color:var(--gold);font-style:normal}
+  .creator-portfolio .section{padding-block:clamp(45px,7vw,90px)} .creator-portfolio .section-head{margin-bottom:28px}.creator-portfolio .section-head p,.creator-portfolio .service p,.creator-portfolio .card p{color:var(--muted);margin-top:9px}
+  .creator-portfolio .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .creator-portfolio .card{display:flex;flex-direction:column;background:var(--white);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .creator-portfolio .card-body{padding:19px 21px 23px;flex:1;display:flex;flex-direction:column;align-items:flex-start}
+  .creator-portfolio .card-body a{margin-top:auto;padding-top:17px;font-weight:700;text-underline-offset:4px}
+  .creator-portfolio .type{font-size:.78rem;font-weight:700;color:var(--green);margin-bottom:6px}
+  .creator-portfolio .visual{min-height:165px;padding:18px;display:flex;align-items:center;justify-content:center;background:#dbe8da;overflow:hidden}
+  .creator-portfolio .visual.learning{background:#eee2cc}.creator-portfolio .visual.desktop{background:#dce6eb}
+  .creator-portfolio .screen{width:min(100%,290px);border-radius:7px;background:var(--white);border:1px solid #b3c7ba;box-shadow:0 10px 23px #142e2720;overflow:hidden;transform:rotate(-2deg)}
+  .creator-portfolio .screen b{display:block;background:var(--green);color:white;padding:8px 12px;font-size:.78rem}.creator-portfolio .screen div{padding:12px}
+  .creator-portfolio .screen span{display:block;border-radius:4px;background:#edf2e9;padding:5px 8px;margin-bottom:5px;font-size:.76rem}.creator-portfolio .screen span:last-child{margin-bottom:0}
+  .creator-portfolio .film{background:#e8ede3;border-block:1px solid var(--line)}
+  .creator-portfolio .film-layout{display:grid;grid-template-columns:.68fr 1.32fr;gap:clamp(24px,5vw,62px);align-items:center}
+  .creator-portfolio .film p{margin-top:14px;color:var(--muted)} .creator-portfolio video{background:var(--ink);aspect-ratio:16/9;border-radius:8px}
+  .creator-portfolio details{margin-top:14px} .creator-portfolio summary{cursor:pointer;font-weight:700} .creator-portfolio details p{font-size:.9rem}
+  .creator-portfolio .service{border-top:2px solid #8caa97;padding:16px 9px 6px 0}
+  .creator-portfolio .contact{background:var(--green);color:white;border-radius:8px;padding:clamp(25px,6vw,66px);display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:center}
+  .creator-portfolio .contact p{color:#e2eee7;margin-top:15px;max-width:53ch}.creator-portfolio .contact .button{color:var(--ink);background:var(--gold)}.creator-portfolio .contact .button:hover{background:#ffe6b6}
+  .creator-portfolio address{font-style:normal;overflow-wrap:anywhere} .creator-portfolio address a{display:block;width:fit-content;margin-top:6px;text-underline-offset:4px} .creator-portfolio address .button{margin-bottom:14px}
+  .creator-portfolio footer{border-top:1px solid var(--line);padding-block:22px;color:var(--muted);font-size:.9rem} .creator-portfolio footer .wrap{display:flex;flex-wrap:wrap;gap:9px 24px;justify-content:space-between}
+  @media(max-width:780px){.creator-portfolio .hero,.creator-portfolio .film-layout,.creator-portfolio .contact{grid-template-columns:1fr}.creator-portfolio .hero img{aspect-ratio:1.65}.creator-portfolio .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:525px){.creator-portfolio .wrap{width:calc(100% - 32px)}.creator-portfolio .grid{grid-template-columns:1fr}.creator-portfolio .header-inner{align-items:flex-start;flex-direction:column}.creator-portfolio .band .wrap{justify-content:flex-start}.creator-portfolio .band i{display:none}}
+  @media(prefers-reduced-motion:reduce){}
